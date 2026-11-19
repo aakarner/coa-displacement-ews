@@ -85,7 +85,14 @@ build_wcad_certified_residential_supplement <- function(
     )
   }
 
+  # The reviewed 2025 WCAD supplement was selected on the original 7,027
+  # permanent cells. Later study-area expansions change aggregation geography.
+  # Extending this source lookup would re-import separately reviewed accounts.
   hex_grid <- readRDS(hex_grid_file)
+  wcad_source_ids <- seq_len(7027L)
+  source_rows <- match(wcad_source_ids, hex_grid$hex_id)
+  if (anyNA(source_rows)) stop("Missing cell in the reviewed WCAD source footprint.")
+  hex_grid <- hex_grid[source_rows, ]
   previous_s2 <- sf::sf_use_s2()
   on.exit(sf::sf_use_s2(previous_s2), add = TRUE)
   suppressMessages(sf::sf_use_s2(FALSE))

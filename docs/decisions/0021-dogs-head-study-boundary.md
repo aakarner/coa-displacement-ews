@@ -27,6 +27,13 @@ Planned homes do not count toward the 20-unit minimum. The public map outlines
 the annexation and allows readers to inspect the eligibility of the underlying
 cells.
 
+The 2025 Williamson certified parcel supplement keeps its reviewed 7,027-cell
+source footprint. Re-selecting that source on the expanded grid brought in
+2,194 additional Williamson accounts, including accounts already added through
+property reviews. The existing 443 supplemental accounts plus the reviewed
+overrides feed the expanded aggregation grid. Travis parcel records continue
+through the ordinary unit hierarchy.
+
 The historical Williamson address lookup uses the published September 4
 snapshot. The pipeline checks the source and QA checksums and verifies every
 referenced cell against the current grid and county crosswalk. Exact City,
