@@ -125,8 +125,9 @@ tools rather than substantive evidence and are not listed as data sources.
 
 | Provider | Raw input | Vintage or period used | What it contributes |
 | --- | --- | --- | --- |
-| U.S. Census Bureau TIGER/Line | Austin place boundary | 2021 geography | Defines the polygon used to generate the 7,027-cell computational H3 grid |
-| City of Austin GIS | Full- and limited-purpose jurisdiction boundaries | April 29, 2026 snapshot | Its exact FULL polygon defines the fixed 6,060-cell Part 3 study geography and supports boundary QA and map context; it does not regenerate the computational grid or represent historical city limits |
+| U.S. Census Bureau TIGER/Line | Austin place boundary | 2021 geography | Defines the original 7,027 cells retained in the expanded computational grid |
+| City of Austin GIS | Full- and limited-purpose jurisdiction boundaries | April 29, 2026 snapshot | Supplies the base jurisdiction polygons for all three parts and the independent April QA snapshot |
+| City of Austin GIS | Dog’s Head annexation case C7a-2026-0003 | Effective June 1, 2026 | Four polygons extend the fixed study area and supply the public map outline. [Boundary derivation](../docs/decisions/0021-dogs-head-study-boundary.md) |
 | City of Austin GIS | Historical jurisdiction baselines and effective-dated annexation history | Baselines dated 1946-1968 and action extract retrieved September 4, 2026 | Reconstructs annual demolition-source jurisdiction states; source URLs, retrieval date, and SHA-256 hashes are pinned in `config/demolition_jurisdiction_sources.csv` |
 | City of Austin Planning | Neighborhood Reporting Areas | Current download of the source geography last updated July 18, 2024 | Provides 103 mutually exclusive named areas; 102 intersect the current full-purpose boundary and support population- and housing-unit-weighted summaries of Part 1 cluster membership |
 | City of Austin Planning | Detailed Land Use Inventory | July 2026 download of the December 2025 inventory | Independently checks whether residential parcel records fall on land classified as single-family, duplex, three/fourplex, apartment/condominium, retirement housing, mixed use, or another use; it does not supply unit counts |
@@ -709,9 +710,9 @@ Key outputs are:
 
 Eviction ingestion is implemented: the pipeline turns the available Travis
 JP1-JP5 and Williamson JP1/JP2 extracts into annual counts of observed eviction
-filings by hex. The 7,027-cell grid remains the computational frame, but the
-fixed Part 3 study geography contains only the 6,060 cells whose projected
-point-on-surface is inside the exact April 29, 2026 Austin FULL polygon. A
+filings by hex. The computational frame contains 8,031 cells. The fixed Part 3 study
+geography includes 6,283 cells whose projected point-on-surface falls inside
+the April Austin FULL boundary extended by the Dog’s Head annexation. A
 reliable filing coordinate must also fall inside that exact polygon; landing in
 a boundary-straddling H3 cell is not sufficient. Outside-study rows remain
 explicitly unavailable rather than becoming zeroes. Within the fixed subset,
@@ -728,19 +729,17 @@ proxy; it does not establish the absence of all filings. The annual
 [decision 0014](../docs/decisions/0014-eviction-ambiguity-keeps-cells.md).
 
 Williamson coverage is court- and year-specific rather than countywide. Of the
-295 Williamson cells selected by the fixed current-full rule, the official
-2012-2021 precinct layer assigns 167 to JP1 and 128 to JP2. Only the supplied
+296 Williamson cells selected by the fixed current-full rule, the official
+2012-2021 precinct layer assigns 168 to JP1 and 128 to JP2. Only the supplied
 JP2 source spans 2020-2021, so 128 cells are source-covered in those years. The
 official map effective in 2022 assigns 263 current-City cells to JP1, 3 to JP2,
-and 29 to unsupplied JP3. The supplied JP1/JP2 sources therefore cover 266
-cells from 2022 onward, with 2026 still a partial year; the 29 JP3 cells remain
+and 30 to unsupplied JP3. The supplied JP1/JP2 sources therefore cover 266
+cells from 2022 onward, with 2026 still a partial year; the 30 JP3 cells remain
 missing. No center-selected current-full cell is assigned to JP4 or left
-unassigned, and all 54 Hays cells remain unavailable. The 70 JP3 rows in the
-precinct-crosswalk metadata describe the broader set of 457
+unassigned, and all 120 Hays cells remain unavailable. The 84 JP3 rows in the
+precinct-crosswalk metadata describe the broader set of 512
 Williamson-assigned cells in the computational grid, not the fixed City study
-subset. Thirty-eight H3 polygons touch the exact current City/JP3 intersection,
-but only 29 have their representative point inside it; cell-level coverage uses
-the same representative-point rule as the study geography. This preserves the
+subset. Cell-level court coverage uses the same representative-point rule as the study geography. This preserves the
 distinction between a source-covered zero and an unobserved court geography.
 The versioned county crosswalk in
 `config/hex_county_assignment_2024.csv` assigns each hex using its
@@ -791,7 +790,7 @@ levels.
 The local public reference is intentionally limited to the computational grid,
 and neither a postal city of `AUSTIN` nor a provider match proves legal City
 membership. The pipeline applies an exact point-in-polygon test against the
-April 29, 2026 FULL polygon after geocoding. `source_covered` documents
+expanded FULL study polygon after geocoding. `source_covered` documents
 court-file availability, not perfect geocoding recall, and a zero in the panel
 means no *reliably located, in-study* filing was observed in that covered
 hex-year. The geocoding and assignment QA files report matched, rejected, and
@@ -803,7 +802,7 @@ and the geographic crosswalks.
 Using one fixed current boundary keeps the spatial prediction universe stable
 through the historical panel, but it is not a reconstruction of Austin's city
 limits on each filing date. The resulting eviction history answers what was
-filed at locations inside the April 29, 2026 full-purpose footprint. Historical
+filed at locations inside the fixed study footprint including Dog’s Head. Historical
 Williamson precinct maps still determine the applicable court geography, and
 historical City jurisdiction states still determine demolition-source coverage;
 those time-varying coverage rules do not turn the model geography into a
@@ -834,8 +833,8 @@ and after every effective action through December 31, capped at the April 1,
 2026 observed-through date for the partial final year. The interval is covered
 only if every state is resolved as FULL, LTD, or 2MILE; midyear entry into
 coverage, unsupported states, ambiguity, or unresolved states do not become
-annual zeroes. The April 29, 2026 FULL polygon defines the fixed Part 3 study
-subset; the historical replay separately determines whether the permit source
+annual zeroes. The expanded FULL polygon defines the fixed Part 3 study
+subset, and the historical replay separately determines whether the permit source
 covered each selected cell-year. Versioned source URLs and checksums are in
 `config/demolition_jurisdiction_sources.csv`; the ignored local downloads must
 match those checksums. Detailed coverage and comparison artifacts are written

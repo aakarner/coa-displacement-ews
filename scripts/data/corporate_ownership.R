@@ -40,7 +40,7 @@ residential_parcel_files <- c(
   Williamson = file.path(DATA_DIR, "williamson_residential_parcels_for_hex.csv"),
   Hays = file.path(DATA_DIR, "hays_residential_parcels_for_hex.csv")
 )
-jurisdictions_file <- file.path(DATA_DIR, "BOUNDARIES_jurisdictions_20260429.geojson")
+jurisdictions_file <- file.path(DATA_DIR, "study_jurisdictions_dogs_head.geojson")
 calibrated_units_file <- file.path(OUTPUT_DIR, "residential_parcels_unit_calibrated.rds")
 targeted_units_file <- file.path(OUTPUT_DIR, "residential_parcels_unit_targeted.rds")
 promoted_units_file <- file.path(OUTPUT_DIR, "residential_parcels_unit_promoted.rds")

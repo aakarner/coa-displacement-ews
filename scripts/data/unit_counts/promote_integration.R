@@ -53,7 +53,7 @@ LAND_USE_FILE <- here::here("data", "austin_land_use_inventory_202607.csv")
 LAND_USE_CODE_FILE <- here::here("config", "austin_land_use_codes.csv")
 BOUNDARY_FILE <- here::here(
   "data",
-  "BOUNDARIES_jurisdictions_20260429.geojson"
+  "study_jurisdictions_dogs_head.geojson"
 )
 ARCHIVE_DIR <- file.path(OUTPUT_DIR, "pre_unit_model_promotion")
 PROMOTION_VERSION <- "v3_2026-10-07_reviewed_projects"

@@ -407,6 +407,9 @@ analysis_cutoff_label <- paste0(
 
 print_progress("Creating static cluster map...")
 
+dogs_head <- st_read(project_path("config", "geography", "dogs_head.geojson"), quiet = TRUE) %>%
+  st_transform(3083) %>% st_make_valid() %>% summarise() %>% st_transform(4326)
+dogs_head_label <- "Dog’s Head development"
 p_static <- ggplot() +
   geom_sf(
     data = unclassified_map_data,
@@ -439,6 +442,7 @@ p_static <- ggplot() +
     linewidth = 0.21,
     alpha = 0.70
   ) +
+  geom_sf(data = dogs_head, fill = NA, color = "#352554", linewidth = 0.45) +
   scale_fill_manual(
     values = map_colors,
     breaks = map_levels,
@@ -465,6 +469,7 @@ p_static <- ggplot() +
       "Gray outlined hexes remain visible but have no cluster membership: light gray = fewer than ",
       minimum_residential_units,
       " promoted residential units; dark gray = outside scope or incomplete evidence.\n",
+      "Purple outline: Dog’s Head annexation, effective June 1, 2026. ",
       "Orientation overlay: ", orientation_reference$tiger_year,
       " U.S. Census Bureau TIGER/Line."
     )
@@ -573,6 +578,7 @@ interactive_map <- leaflet(
 ) %>%
   addMapPane("orientation_water", zIndex = 410) %>%
   addMapPane("orientation_roads", zIndex = 420) %>%
+  addMapPane("development_boundary", zIndex = 430) %>%
   add_carto_basemap(env_file = project_path(".Renviron"))
 
 for (status_index in seq_len(nrow(unclassified_statuses))) {
@@ -684,13 +690,21 @@ unclassified_legend_labels <- paste0(
 )
 
 interactive_map <- interactive_map %>%
+  addPolygons(data = dogs_head, group = dogs_head_label, fill = FALSE,
+    color = "#352554", weight = 2.5, opacity = 1, smoothFactor = 0.2,
+    label = dogs_head_label,
+    popup = HTML(paste0("<strong>Dog’s Head development</strong><br>",
+      "Austin annexed this area effective June 1, 2026. ",
+      "Cluster measurements use evidence through ", analysis_cutoff_label, ".<br>",
+      "<a href='https://www.austintexas.gov/financial-services/dogs-head-development'>City project page</a>")),
+    options = pathOptions(pane = "development_boundary")) %>%
   addLayersControl(
     overlayGroups = c(
       cluster_layer_names,
       unclassified_statuses$interactive_label[
         unclassified_statuses$map_hexes > 0L
       ],
-      "Orientation reference"
+      "Orientation reference", dogs_head_label
     ),
     options = layersControlOptions(collapsed = TRUE)
   ) %>%
@@ -724,12 +738,24 @@ interactive_map <- interactive_map %>%
         format(nrow(classified_map_data), big.mark = ","), " of ",
         format(nrow(map_data), big.mark = ","),
         " hexagons have an assigned cluster. Other hexagons remain visible",
-        " with an explanation.</span></div>"
+        " with an explanation.</span><br>",
+        "<button type='button' class='ews-dogs-head-zoom'>Zoom to Dog’s Head</button></div>"
       )
     ),
     position = "topright"
   )
 
+bounds <- st_bbox(dogs_head)
+interactive_map <- htmlwidgets::onRender(interactive_map,
+  "function(el, x, bounds) {
+    var map = this;
+    var button = el.querySelector('.ews-dogs-head-zoom');
+    button.onclick = function() {
+      map.fitBounds(bounds, {padding: [24, 24]});
+    };
+  }",
+  data = list(c(unname(bounds["ymin"]), unname(bounds["xmin"])),
+              c(unname(bounds["ymax"]), unname(bounds["xmax"]))))
 # Inline the search assets so both exported copies remain self-contained.
 search_asset_dir <- project_path("scripts", "part1", "webmap")
 interactive_map <- htmlwidgets::onRender(

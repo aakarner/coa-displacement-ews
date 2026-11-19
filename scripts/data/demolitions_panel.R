@@ -80,8 +80,9 @@ DEMOLITION_SOURCE_FILE <- project_path(
 HEX_GRID_FILE <- project_path("output", "hex_grid.rds")
 JURISDICTIONS_FILE <- project_path(
   "data",
-  "BOUNDARIES_jurisdictions_20260429.geojson"
+  "study_jurisdictions_dogs_head.geojson"
 )
+SNAPSHOT_QA_FILE <- project_path("data", "BOUNDARIES_jurisdictions_20260429.geojson")
 JURISDICTION_SOURCE_CONFIG_FILE <- project_path(
   "config",
   "demolition_jurisdiction_sources.csv"
@@ -115,7 +116,7 @@ SOURCE_MANIFEST_FILE <- project_path(
 # centers fall within the City of Austin FULL-purpose boundary in the dated
 # jurisdiction snapshot.  The full versioned grid remains in the output so
 # exclusion is explicit rather than silently changing the panel's shape.
-CITY_BOUNDARY_SNAPSHOT_DATE <- as.Date("2026-04-29")
+CITY_BOUNDARY_SNAPSHOT_DATE <- as.Date("2026-06-01")
 CITY_STUDY_GEOGRAPHY <- "current_austin_full_purpose_fixed"
 CITY_HEX_ASSIGNMENT_METHOD <-
   "hex_point_on_surface_within_current_city_full"
@@ -339,7 +340,7 @@ historical_coverage <- historical_coverage_raw |>
 coverage_snapshot_comparison <- compare_demolition_coverage_to_current_snapshot(
   coverage = historical_coverage_raw,
   hex_grid = hex_grid,
-  current_jurisdictions = jurisdictions,
+  current_jurisdictions = st_read(SNAPSHOT_QA_FILE, quiet = TRUE),
   comparison_year = max(PANEL_YEARS),
   current_snapshot_as_of_date = as.Date("2026-04-29"),
   supported_jurisdiction_types = c("FULL", "LTD", "2MILE")
@@ -384,7 +385,8 @@ if (!requireNamespace("digest", quietly = TRUE)) {
 manifest_inputs <- c(
   raw_permits = DEMOLITION_SOURCE_FILE,
   hex_grid = HEX_GRID_FILE,
-  current_jurisdictions = JURISDICTIONS_FILE
+  current_jurisdictions = JURISDICTIONS_FILE,
+  snapshot_qa_jurisdictions = SNAPSHOT_QA_FILE
 )
 manifest_inputs <- c(
   manifest_inputs,

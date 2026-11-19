@@ -35,6 +35,7 @@ record established an exact date.
 | [0018](0018-ben-white-provisional-denominator.md) | Adopt 170 provisional units at Ben White with explicit source and assumption provenance | Accepted, provisional count |
 | [0019](0019-reviewed-boundary-property-references.md) | Use explicit in-parcel references for Caliza and Nexus at the fixed grid boundary | Accepted |
 | [0020](0020-full-purpose-h3-grid.md) | Expand full-purpose H3 coverage with permanent cell IDs | Accepted |
+| [0021](0021-dogs-head-study-boundary.md) | Extend the fixed study area to the Dog’s Head annexation | Accepted |
 
 ## What Qualifies
 

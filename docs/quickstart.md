@@ -57,9 +57,9 @@ forecasts are outside the initial pilot.
 
 Before rebuilding Part 3, retain the reviewed Travis eviction geocode input at
 `output/eviction_addresses_geocoded.csv`. It is deliberately ignored because
-it contains address-level material. Part 3 retains the 7,027-cell computational
-grid but models only the 6,060 cells whose projected point-on-surface is inside
-the exact April 29, 2026 City of Austin FULL polygon. Filing coordinates must
+it contains address-level material. Part 3 retains the 8,031-cell computational
+grid and includes the 6,283 cells whose projected point-on-surface falls in
+the April Austin FULL polygon or the June 1 Dog’s Head annexation. Filing coordinates must
 also pass an exact point-in-polygon test rather than merely landing in a
 boundary-straddling H3 cell.
 
@@ -108,7 +108,7 @@ invoke the stage with networking disabled: all valid caches are reused, and a
 missing cache stops the build rather than silently dropping the refinement.
 
 Within the fixed current-full subset, Williamson source coverage is 128 cells
-in 2020-2021 and 266 cells from 2022 onward. The 29 current JP3 cells and all 54
+in 2020-2021 and 266 cells from 2022 onward. The 30 current JP3 cells and all 120
 Hays cells remain missing, rather than becoming zeroes. Applying one current
 boundary to every outcome year produces history for today's City footprint; it
 does not reconstruct whether each location was inside Austin on the event date.

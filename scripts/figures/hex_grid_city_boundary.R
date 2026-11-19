@@ -2,8 +2,8 @@
 # Map the Current EWS Hex Grid and City of Austin Boundary
 ################################################################################
 #
-# Show the expanded production H3 grid and the adopted April 29, 2026
-# full-purpose boundary. Original cell IDs and whole polygons are retained;
+# Show the expanded production H3 grid and the adopted full-purpose
+# study boundary including Dog's Head. Original cell IDs and whole polygons are retained;
 # computational coverage and center-based analytical scope are distinct.
 ################################################################################
 
@@ -26,7 +26,7 @@ FIGURES_DIR <- here::here("figures")
 HEX_GRID_FILE <- file.path(OUTPUT_DIR, "hex_grid.rds")
 JURISDICTIONS_FILE <- here::here(
   "data",
-  "BOUNDARIES_jurisdictions_20260429.geojson"
+  "study_jurisdictions_dogs_head.geojson"
 )
 COUNTIES_FILE <- here::here("data", "raw_geography", "counties_2024.zip")
 ANALYSIS_CRS <- 3083
@@ -310,11 +310,11 @@ grid_figure <- main_map + right_column +
   plot_annotation(
     title = "Current EWS Hex Grid and City of Austin Boundary",
     subtitle = paste(
-      "H3 resolution 9 expanded to cover the April 29, 2026 full-purpose boundary;",
-      "923 cells added, with all original cell IDs preserved."
+      "H3 resolution 9 expanded to cover the full-purpose boundary including Dog's Head;",
+      "81 cells added for Dog's Head. Existing cell IDs are preserved."
     ),
     caption = paste(
-      "Red: April 2026 full-purpose boundary. Dashed gray: 2024 Census county boundaries. Whole cells remain unclipped.",
+      "Red: study full-purpose boundary. Dashed gray: 2024 Census county boundaries. Whole cells remain unclipped.",
       "Analytical eligibility uses City-center membership plus unit and data-coverage requirements."
     ),
     theme = theme(

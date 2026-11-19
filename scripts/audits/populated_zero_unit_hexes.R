@@ -75,7 +75,7 @@ input_files <- c(
   ),
   jurisdictions = file.path(
     DATA_DIR,
-    "BOUNDARIES_jurisdictions_20260429.geojson"
+    "study_jurisdictions_dogs_head.geojson"
   ),
   travis_parcels = file.path(
     DATA_DIR,

@@ -60,7 +60,7 @@ LAND_USE_FILE <- project_path("data", "austin_land_use_inventory_202607.csv")
 NEIGHBORHOOD_FILE <- project_path("data", "neighborhood_reporting_areas.geojson")
 JURISDICTION_FILE <- project_path(
   "data",
-  "BOUNDARIES_jurisdictions_20260429.geojson"
+  "study_jurisdictions_dogs_head.geojson"
 )
 
 required_files <- c(

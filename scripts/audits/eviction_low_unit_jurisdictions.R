@@ -3,7 +3,7 @@ suppressPackageStartupMessages({library(dplyr);library(sf);library(readr)})
 root <- "output/eviction_low_unit_audit"
 e <- readRDS(file.path(root,"evidence.rds")); l <- e$locations
 lp <- st_transform(st_as_sf(l,coords=c("longitude","latitude"),crs=4326,remove=FALSE),3083)
-j <- st_read("data/BOUNDARIES_jurisdictions_20260429.geojson",quiet=TRUE) %>% st_make_valid() %>% st_transform(3083)
+j <- st_read("data/study_jurisdictions_dogs_head.geojson",quiet=TRUE) %>% st_make_valid() %>% st_transform(3083)
 h <- st_intersects(lp,j)
 l$point_jurisdiction <- vapply(h,function(i)paste(sort(unique(j$jurisdiction_type[i])),collapse=" | "),character(1))
 l$point_jurisdiction_label <- vapply(h,function(i)paste(sort(unique(j$jurisdiction_label[i])),collapse=" | "),character(1))

@@ -7,7 +7,7 @@
 # labels use unique filed cases. Williamson zeroes are available only within a
 # supplied court's effective-dated official precinct; JP3/JP4 and Hays remain
 # missing. Filing points and zero-eligible hex centers must also fall inside the
-# April 2026 City of Austin full-purpose boundary, which defines the fixed pilot
+# Austin study boundary including the Dog’s Head annexation, which defines the fixed pilot
 # study geography. Calendar year 2026 is retained as an explicitly partial
 # observation but is never exposed as a completed outcome label.
 #
@@ -92,7 +92,7 @@ input_files <- c(
   ),
   current_city_jurisdictions = here::here(
     "data",
-    "BOUNDARIES_jurisdictions_20260429.geojson"
+    "study_jurisdictions_dogs_head.geojson"
   ),
   source_config = here::here("config", "eviction_sources.csv"),
   hex_counties = here::here("config", "hex_county_assignment_2024.csv"),
@@ -133,7 +133,7 @@ if (
   )
 }
 
-CITY_BOUNDARY_SNAPSHOT_DATE <- as.Date("2026-04-29")
+CITY_BOUNDARY_SNAPSHOT_DATE <- as.Date("2026-06-01")
 CITY_STUDY_GEOGRAPHY <- "current_austin_full_purpose_fixed"
 CITY_HEX_ASSIGNMENT_METHOD <- "hex_point_on_surface_within_current_city_full"
 SPATIAL_ANALYSIS_CRS <- 3083

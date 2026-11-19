@@ -12,7 +12,7 @@
 #
 # INPUTS:
 #   - output/hex_grid.rds
-#   - data/BOUNDARIES_jurisdictions_20260429.geojson
+#   - data/study_jurisdictions_dogs_head.geojson
 #
 # OUTPUTS:
 #   - output/hex_counts_by_county.csv
@@ -59,7 +59,7 @@ hex_grid_analysis <- st_transform(hex_grid, ANALYSIS_CRS)
 
 print_progress("Loading City of Austin full-purpose boundary...")
 
-jurisdictions_file <- file.path(DATA_DIR, "BOUNDARIES_jurisdictions_20260429.geojson")
+jurisdictions_file <- file.path(DATA_DIR, "study_jurisdictions_dogs_head.geojson")
 
 if (!file.exists(jurisdictions_file)) {
   stop(paste0("File not found: ", jurisdictions_file))

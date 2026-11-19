@@ -199,5 +199,9 @@ manifest <- list(schema_version = 2L, status = "paired_cluster_static_figures_co
   inputs = before, outputs = build_file_manifest(c(figure_paths, palette_path, transition_path), require_all = TRUE, hash_files = TRUE),
   runtime = list(R = R.version.string, ggplot2 = as.character(packageVersion("ggplot2")),
     sf = as.character(packageVersion("sf")), ragg = as.character(packageVersion("ragg"))))
+# The published manifest travels with the repository.
+for (kind in c("inputs", "outputs")) {
+  manifest[[kind]]$path <- fs::path_rel(manifest[[kind]]$path, start = getwd())
+}
 jsonlite::write_json(manifest, file.path(figure_dir, "part2_cluster_figure_manifest.json"), pretty = TRUE, auto_unbox = TRUE, na = "null")
 cat("Saved three paired-cluster scientific figures under figures/part2/.\n")

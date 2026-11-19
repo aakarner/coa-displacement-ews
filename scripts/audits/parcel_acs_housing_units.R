@@ -74,7 +74,7 @@ input_files <- c(
   ),
   jurisdictions = project_path(
     "data",
-    "BOUNDARIES_jurisdictions_20260429.geojson"
+    "study_jurisdictions_dogs_head.geojson"
   )
 )
 

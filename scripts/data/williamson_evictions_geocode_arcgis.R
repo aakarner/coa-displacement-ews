@@ -86,7 +86,7 @@ GRID_FILE <- Sys.getenv(
 )
 JURISDICTIONS_FILE <- Sys.getenv(
   "WILLIAMSON_EVICTION_ARCGIS_JURISDICTIONS_FILE",
-  here::here("data", "BOUNDARIES_jurisdictions_20260429.geojson")
+  here::here("data", "study_jurisdictions_dogs_head.geojson")
 )
 PROVIDER_OUTPUT_FILE <- Sys.getenv(
   "WILLIAMSON_EVICTION_ARCGIS_PROVIDER_OUTPUT_FILE",

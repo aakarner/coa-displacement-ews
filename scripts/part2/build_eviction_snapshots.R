@@ -13,7 +13,7 @@ root <- "output/part2/evictions"
 dir.create(root, recursive = TRUE, showWarnings = FALSE)
 cutoffs <- as.Date(c("2025-04-01", "2026-04-01")); history_start <- as.Date("2022-01-01")
 grid_path <- "output/hex_grid.rds"; units_path <- "output/corporate_ownership_by_hex.rds"
-city_path <- "data/BOUNDARIES_jurisdictions_20260429.geojson"
+city_path <- "data/study_jurisdictions_dogs_head.geojson"
 county_path <- "config/hex_county_assignment_2024.csv"
 jp_path <- "config/williamson_jp_hex_assignment.csv"
 jp_metadata_path <- "config/williamson_jp_hex_assignment_metadata.csv"

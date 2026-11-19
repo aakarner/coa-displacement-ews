@@ -16,7 +16,7 @@ stopifnot(identical(digest::digest(file = raw_path, algo = "sha256"), raw_sha))
 type_path <- "config/311_smoke_signal_types.csv"
 grid_path <- "output/hex_grid.rds"
 units_path <- "output/corporate_ownership_by_hex.rds"
-city_path <- "data/BOUNDARIES_jurisdictions_20260429.geojson"
+city_path <- "data/study_jurisdictions_dogs_head.geojson"
 jurisdiction_config_path <- "config/demolition_jurisdiction_sources.csv"
 jurisdiction_config <- read_csv(jurisdiction_config_path, show_col_types = FALSE) %>% filter(status == "active")
 stopifnot(identical(sort(jurisdiction_config$coverage_role), sort(c("historical_baseline", "dated_actions"))))
@@ -122,7 +122,7 @@ manifest <- list(schema_version = 2L, status = "paired_311_features_complete_v2"
   query_contract = "Selected types; sr_created_date >=2020-01-01 and <2026-04-02; latitude/longitude not null; ordered date and SR number; complete pagination",
   event_time = "source floating timestamp calendar date; no timezone shift",
   all_requests_coverage_verified = FALSE,
-  geography = "Fixed 2026-04-29 FULL city-center study mask, point-level current-city filter, continuous FULL jurisdiction across each24monthwindow as POCscreen only",
+  geography = "Fixed 2026-06-01 FULL city-center study mask, point-level current-city filter, continuous FULL jurisdiction across each24monthwindow as POCscreen only",
   zero_definition = "zero mapped selected requests in complete coordinate-required cache, conditional on geography screen; not zero complaints",
   missing_definition = "outside scope, failed/unresolved FULL replay or query period, or ambiguous point assignment; zero previous count makes percentage change undefined",
   denominator = "canonical promoted residential units, >=20 for rates; fixed full hex areas; boundary-cell rates approximate hex scales, not clipped City rates",

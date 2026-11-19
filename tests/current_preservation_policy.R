@@ -51,7 +51,7 @@ current_preservation_entries <- function(entries) {
   # manifests and the independent grid-coverage test validate replacements.
   if (file.exists("docs/decisions/0020-full-purpose-h3-grid.md")) {
     source("R/grid_contract.R")
-    stopifnot(grid_contract()$version == "austin_full_20260429_stable_h3_v1")
+    stopifnot(grid_contract()$version == "austin_full_20260429_dogs_head_20260601_v2")
     grid_products <- c("output/311_requests_by_hex_summary.csv", "output/311_requests_by_hex_summary.rds",
       "output/311_requests_by_hex_year.csv", "output/311_service_request_counts.csv",
       "output/311_service_request_selection.csv", "output/acs_dasymetric_allocation_qa.csv",

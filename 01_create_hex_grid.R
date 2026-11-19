@@ -15,7 +15,7 @@
 # computational efficiency.
 #
 # INPUTS:
-#   - Adopted April 29, 2026 Austin full-purpose boundary and permanent H3 ID registry
+#   - Adopted April boundary plus the June 1 Dog's Head annexation and permanent H3 ID registry
 #
 # OUTPUTS:
 #   - output/hex_grid.rds: H3 hexagonal grid as sf object
@@ -57,7 +57,7 @@ dir.create(FIGURES_DIR, showWarnings = FALSE, recursive = TRUE)
 # Step 1: Get Austin city boundary
 ################################################################################
 
-boundary_path <- "data/BOUNDARIES_jurisdictions_20260429.geojson"
+boundary_path <- "data/study_jurisdictions_dogs_head.geojson"
 registry_path <- "config/hex_id_registry.csv"
 austin_boundary <- st_read(boundary_path, quiet = TRUE) %>%
   filter(toupper(trimws(city_name)) == "CITY OF AUSTIN", toupper(trimws(jurisdiction_type)) == "FULL") %>%
@@ -100,7 +100,7 @@ print_progress(paste(nrow(hex_grid),'cells;',center_count,'center-selected City 
 
 output_file <- file.path(OUTPUT_DIR, "hex_grid.rds")
 save_output(hex_grid, output_file, "hexagonal grid")
-jsonlite::write_json(list(schema_version=1L,version='austin_full_20260429_stable_h3_v1',
+jsonlite::write_json(list(schema_version=1L,study_boundary_effective_date='2026-06-01',version='austin_full_20260429_dogs_head_20260601_v2',
  resolution=H3_RESOLUTION,grid_cells=nrow(hex_grid),city_center_cells=center_count,
  city_intersecting_cells=length(required_ids),uncovered_city_m2=uncovered_m2,
  computational_rule='legacy_cells_union_positive_area_full_city_intersection',

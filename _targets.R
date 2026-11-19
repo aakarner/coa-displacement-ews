@@ -29,7 +29,7 @@ list(
         "data/corporate_owned_parcels.csv",
         "data/CoStarHistoric-clean.csv",
         "data/geocoded_buildings.csv",
-        "data/BOUNDARIES_jurisdictions_20260429.geojson",
+        current_austin_jurisdiction_boundary,
         "data/raw_parcels/unit_sources",
         "data/raw_parcels/williamson",
         "config/residual_unit_parcel_reviews.csv",
@@ -81,9 +81,12 @@ list(
     "output/eviction_addresses_geocoded.csv",
     format = "file"
   ),
+  tar_target(study_jurisdiction_inputs, c("scripts/data/build_study_jurisdictions.R",
+    "data/BOUNDARIES_jurisdictions_20260429.geojson", "config/geography/dogs_head.geojson"), format = "file"),
   tar_target(
     current_austin_jurisdiction_boundary,
-    "data/BOUNDARIES_jurisdictions_20260429.geojson",
+    run_r_script_stage("scripts/data/build_study_jurisdictions.R",
+      "data/study_jurisdictions_dogs_head.geojson", dependencies = study_jurisdiction_inputs),
     format = "file"
   ),
   tar_target(
@@ -120,31 +123,27 @@ list(
         basename(hex_county_assignment_reference) ==
           "hex_county_assignment_2024.csv"
       ]
-      if (
-        length(grid_path) != 1L ||
-          length(county_path) != 1L ||
-          !identical(
-            unname(qa_values[["grid_sha256"]]),
-            digest::digest(
-              grid_path,
-              algo = "sha256",
-              file = TRUE
-            )
-          ) ||
-          !identical(
-            unname(qa_values[["county_reference_sha256"]]),
-            digest::digest(
-              county_path,
-              algo = "sha256",
-              file = TRUE
-            )
-          )
-      ) {
-        stop(
-          "Williamson public address reference does not match the current ",
-          "grid/county reference. Refresh it with the documented downloader.",
-          call. = FALSE
-        )
+      stopifnot(length(grid_path) == 1L, length(county_path) == 1L)
+      current_reference <- identical(qa_values[["grid_sha256"]],
+        digest::digest(file = grid_path, algo = "sha256")) &&
+        identical(qa_values[["county_reference_sha256"]],
+          digest::digest(file = county_path, algo = "sha256"))
+      if (!current_reference) {
+        # The published historical cascade used the September 4 reference.
+        # An append-only grid can reuse it if every referenced ID still denotes
+        # the same Williamson cell. A new lookup would change historical matches.
+        expected <- c("67ebdf2a07015cda41e210585c4da21d318852ea0de917dcbdc2184c2d5a3ff4",
+          "6695f55d3ee31fcb44b7cf70dbe85b9e6545540eb895f136aebba77049cd5ce5")
+        actual <- vapply(reference_paths, function(p) digest::digest(file = p, algo = "sha256"),
+          character(1), USE.NAMES = FALSE)
+        if (!identical(actual, expected)) stop("Unrecognized historical Williamson address reference.")
+        cells <- unique(utils::read.csv(reference_paths[1])[c("hex_id", "h3_index")])
+        counties <- utils::read.csv(county_path)
+        grid <- readRDS(grid_path)
+        ix <- match(cells$hex_id, grid$hex_id)
+        cx <- match(cells$hex_id, counties$hex_id)
+        stopifnot(!anyNA(ix), !anyNA(cx), identical(cells$h3_index, grid$h3_index[ix]),
+          identical(cells$h3_index, counties$h3_index[cx]), all(counties$source_county[cx] == "Williamson"))
       }
       reference_paths
     },
@@ -155,7 +154,7 @@ list(
     build_file_manifest(
       c(
         "data/Issued_Construction_Permits_20260401.csv",
-        "data/BOUNDARIES_jurisdictions_20260429.geojson",
+        current_austin_jurisdiction_boundary,
         "data/Austin_Historical_Jurisdiction_Baselines_20260904.geojson",
         "data/Austin_Annexation_History_20260904.geojson",
         "config/demolition_jurisdiction_sources.csv"
@@ -188,7 +187,7 @@ list(
         "data/austin_land_use_inventory_202607.csv",
         "data/austin_land_use_inventory_202607.geojson",
         "data/raw_acs/acsdt1y2024-b25024.dat",
-        "data/BOUNDARIES_jurisdictions_20260429.geojson"
+        current_austin_jurisdiction_boundary
       )
     ),
     cue = tar_cue(mode = "always")
@@ -225,7 +224,7 @@ list(
     c(
       "data/neighborhood_reporting_areas.geojson",
       "data/neighborhood_reporting_areas_metadata.json",
-      "data/BOUNDARIES_jurisdictions_20260429.geojson"
+      current_austin_jurisdiction_boundary
     ),
     format = "file"
   ),
@@ -273,7 +272,7 @@ list(
 
   # Base geography.
   tar_target(grid_script, "01_create_hex_grid.R", format = "file"),
-  tar_target(grid_inputs, c("config/hex_id_registry.csv", "data/BOUNDARIES_jurisdictions_20260429.geojson", "R/grid_contract.R"), format="file"),
+  tar_target(grid_inputs, c("config/hex_id_registry.csv", current_austin_jurisdiction_boundary, "R/grid_contract.R"), format="file"),
   tar_target(
     hex_grid,
     run_r_script_stage(
@@ -910,6 +909,8 @@ list(
   tar_target(
     current_measurement_inputs,
     {
+    paired_demolition_snapshots
+    paired_amenity_snapshots
     paired_eviction_snapshots
     paired_311_snapshots
     paired_acs_snapshots
@@ -1060,6 +1061,7 @@ list(
   tar_target(
     part1_map_assets,
     c(
+      "config/geography/dogs_head.geojson",
       "config/webmap_cluster_descriptions.csv",
       "scripts/part1/webmap/address-search.js",
       "scripts/part1/webmap/address-search.css"
@@ -1279,11 +1281,24 @@ list(
       "scripts/part2/build_ownership_index.R", "R/part2_ownership_index.R", "R/part2_index_scoring.R"),
     format = "file"
   ),
+  tar_target(paired_demolition_inputs, c("scripts/part2/build_demolition_snapshots.R",
+    "R/part2_demolitions.R", "R/part2_event_scoring.R"), format = "file"),
+  tar_target(paired_demolition_snapshots,
+    run_r_script_stage("scripts/part2/build_demolition_snapshots.R",
+      c("output/part2/demolitions/demolition_features_paired.rds",
+        "output/part2/demolitions/demolition_run_manifest.json"),
+      dependencies = list(demolition_outcome_panel, paired_demolition_inputs)), format = "file"),
+  tar_target(paired_amenity_inputs, c("scripts/part2/build_amenity_snapshots.R",
+    "config/amenity_historical_sources.json"), format = "file"),
+  tar_target(paired_amenity_snapshots,
+    run_r_script_stage("scripts/part2/build_amenity_snapshots.R",
+      c("output/part2/amenities/amenity_features_paired.rds", "output/part2/amenities/amenity_run_manifest.json"),
+      dependencies = list(amenity_features, paired_amenity_inputs)), format = "file"),
   tar_target(
     paired_311_snapshots,
     run_r_script_stage("scripts/part2/build_311_snapshots.R",
       c("output/part2/311/311_features_paired.rds", "output/part2/311/311_run_manifest.json"),
-      dependencies = list(corporate_features, paired_unit_dependent_helpers)),
+      dependencies = list(corporate_features, requests_311, demolition_input_manifest, paired_unit_dependent_helpers)),
     format = "file"
   ),
   tar_target(
@@ -1301,6 +1316,37 @@ list(
       dependencies = list(part2_ownership_snapshots, paired_unit_dependent_helpers)),
     format = "file"
   ),
+  tar_target(paired_matrix_code, c("scripts/part2/build_feature_matrix.R",
+    "R/part2_feature_matrix.R"), format = "file"),
+  tar_target(paired_feature_matrix,
+    run_r_script_stage("scripts/part2/build_feature_matrix.R",
+      c("output/part2/matrix/part2_analysis_matrix_2025-04-01.rds",
+        "output/part2/matrix/part2_analysis_matrix_2026-04-01.rds",
+        "output/part2/matrix/part2_features_paired.rds", "output/part2/matrix/part2_eligibility_by_hex.rds",
+        "output/part2/matrix/part2_matrix_run_manifest.json"),
+      dependencies = list(paired_matrix_code, paired_eviction_snapshots, paired_demolition_snapshots,
+        paired_311_snapshots, paired_acs_snapshots, paired_ownership_index, paired_amenity_snapshots)),
+    format = "file"),
+  tar_target(paired_cluster_code, c("scripts/part2/analyze_cluster_comparison.R",
+    "R/part2_clusters.R"), format = "file"),
+  tar_target(paired_cluster_comparison,
+    run_r_script_stage("scripts/part2/analyze_cluster_comparison.R",
+      c("output/part2/clusters/part2_cluster_models.rds", "output/part2/clusters/part2_cluster_assignments.rds",
+        "output/part2/clusters/part2_cluster_run_manifest.json"),
+      dependencies = list(paired_cluster_code, paired_feature_matrix)), format = "file"),
+  tar_target(paired_concern_inputs, c("scripts/part2/analyze_cluster_concern.R",
+    "config/part2_cluster_interpretation.json"), format = "file"),
+  tar_target(paired_cluster_concern,
+    run_r_script_stage("scripts/part2/analyze_cluster_concern.R",
+      c("output/part2/interpretation/part2_concern_assignments.csv", "output/part2/interpretation/manifest.json"),
+      dependencies = list(paired_concern_inputs, paired_cluster_comparison)), format = "file"),
+  tar_target(paired_map_script, "scripts/part2/visualize_cluster_comparison.R", format = "file"),
+  tar_target(paired_cluster_maps,
+    run_r_script_stage(paired_map_script,
+      file.path("figures/part2", c("part2_cluster_comparison_maps.png", "part2_cluster_transition_heatmap.png",
+        "part2_cluster_profile_heatmap.png", "part2_cluster_figure_manifest.json",
+        "part2_cluster_palette.csv", "part2_cluster_transition_plot_data.csv")),
+      dependencies = paired_cluster_comparison), format = "file"),
   tar_target(
     reviewed_eviction_property_inputs,
     build_file_manifest(c(read_property_review_batches()$paths, reviewed_property_address_paths(),

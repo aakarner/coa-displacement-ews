@@ -114,7 +114,7 @@ list(
       "data/Issued_Construction_Permits_20260401.csv",
       "data/austin_land_use_inventory_202607.csv",
       "data/neighborhood_reporting_areas.geojson",
-      "data/BOUNDARIES_jurisdictions_20260429.geojson",
+      "data/study_jurisdictions_dogs_head.geojson",
       "output/hex_features.rds",
       "output/part1/baseline_cluster_assignments.csv",
       "output/part1/baseline_cluster_model.rds",

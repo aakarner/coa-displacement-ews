@@ -30,7 +30,7 @@ LAND_USE_GEOMETRY_FILE <- here::here(
   "austin_land_use_inventory_202607.geojson"
 )
 LAND_USE_CODE_FILE <- here::here("config", "austin_land_use_codes.csv")
-BOUNDARY_FILE <- here::here("data", "BOUNDARIES_jurisdictions_20260429.geojson")
+BOUNDARY_FILE <- here::here("data", "study_jurisdictions_dogs_head.geojson")
 ACS_STRUCTURE_FILE <- here::here(
   "data",
   "raw_acs",

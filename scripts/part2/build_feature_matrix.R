@@ -84,7 +84,7 @@ manifest <- list(schema_version = 2L, status = "paired_seven_feature_matrix_comp
   analysis_cutoffs = c("2025-04-01", "2026-04-01"), indices = indices,
   audit_hexes = nrow(support), paired_audit_rows = nrow(result$paired),
   common_eligible_hexes = sum(result$eligibility$common_comparison_ready),
-  geography = "Fixed canonical integer-ID grid; fixed 2026-04-29 Austin FULL city-center mask; event points also inside current city",
+  geography = "Fixed canonical integer-ID grid; fixed 2026-06-01 Austin FULL city-center mask; event points also inside current city",
   eligibility = "Both dates: city-center; fixed promoted units>=20; ownership common units>=20 and >=95% unit/parcel coverage; usable 311, demolition and mapped-eviction source coverage; retrospective-usable amenities; all seven indices finite",
   measurement_version = "part2-fixed-components-v2",
   eviction_eligibility_rule = "rolling_scored_24_months_v2",

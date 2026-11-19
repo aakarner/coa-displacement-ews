@@ -18,14 +18,13 @@ Major design changes are recorded in the [analytical changelog](CHANGELOG.md).
 The [current measurement contract](docs/methods/current-measurement.md) governs
 the harmonized Part 1/Part 2 recipes. Part 3 ML work is currently paused.
 
-The unit of analysis is an H3 resolution 9 hexagon. The computational surface
-now contains **7,950 cells** and fully covers the adopted April 29, 2026 Austin
-full-purpose boundary. The October 7 expansion added 923 cells while preserving
-all 7,027 original IDs and geometries. Analytical scope remains center-based:
-**6,196 cells** have their projected point-on-surface inside that boundary.
-The current Part 1 sample has **2,693 eligible cells**; the paired Part 2 sample
-has **2,515**. See the [completed rebuild report](docs/audits/residential-cluster-rebuild-2026-10.md)
-and [grid decision](docs/decisions/0020-full-purpose-h3-grid.md).
+The study uses **8,031 H3 resolution-9 cells**. The grid covers Austin’s
+April 29, 2026 full-purpose boundary and the Dog’s Head annexation effective
+June 1. The expansion added 81 hexagons and preserved all 7,950 existing IDs
+and geometries. **6,283 cells** have their projected point-on-surface inside
+the study boundary. The public map includes a **Zoom to Dog’s Head** button
+and a switchable development outline. [Public cluster map](https://aakarner.github.io/coa-displacement-ews/)
+and [study boundary definition](docs/decisions/0021-dogs-head-study-boundary.md).
 
 ## Three-County Study Area
 
@@ -34,10 +33,10 @@ Hays Counties. The expanded center-selected geography contains:
 
 | County | Center-selected H3 cells |
 | --- | ---: |
-| Travis | 5,780 |
+| Travis | 5,867 |
 | Williamson | 296 |
 | Hays | 120 |
-| **Total** | **6,196** |
+| **Total** | **6,283** |
 
 County assignment uses each cell's reference point. The full computational
 grid also retains boundary-intersecting and legacy cells for aggregation and

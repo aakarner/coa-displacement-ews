@@ -55,7 +55,7 @@ part2_prepare_demolitions <- function(raw, observed_through_date) {
 }
 
 part2_demolition_city_reference <- function(hex_grid, current_jurisdictions,
-                                           snapshot_date = as.Date("2026-04-29"), analysis_crs = 3083) {
+                                           snapshot_date = as.Date("2026-06-01"), analysis_crs = 3083) {
   boundary <- current_jurisdictions %>%
     dplyr::filter(toupper(trimws(city_name)) == "CITY OF AUSTIN",
                   toupper(trimws(jurisdiction_type)) == "FULL") %>%

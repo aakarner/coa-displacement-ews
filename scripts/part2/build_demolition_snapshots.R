@@ -19,7 +19,7 @@ preserved_scaling_path <- file.path(output_root, "2025-04-01", "demolition_scali
 preserved_scaling <- if (file.exists(preserved_scaling_path)) readRDS(preserved_scaling_path) else NULL
 raw_path <- "data/Issued_Construction_Permits_20260401.csv"
 grid_path <- "output/hex_grid.rds"
-boundary_path <- "data/BOUNDARIES_jurisdictions_20260429.geojson"
+boundary_path <- "data/study_jurisdictions_dogs_head.geojson"
 coverage_config_path <- "config/demolition_jurisdiction_sources.csv"
 source_start <- as.Date("2009-10-02")
 source_end <- as.Date("2026-04-01")

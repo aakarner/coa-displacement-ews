@@ -35,7 +35,7 @@ TARGETED_ADJUSTMENT_METHODS <- c(
 dir.create(OUTPUT_DIR, showWarnings = FALSE, recursive = TRUE)
 
 calibrated_parcels_file <- file.path(OUTPUT_DIR, "residential_parcels_unit_calibrated.rds")
-jurisdictions_file <- file.path(DATA_DIR, "BOUNDARIES_jurisdictions_20260429.geojson")
+jurisdictions_file <- file.path(DATA_DIR, "study_jurisdictions_dogs_head.geojson")
 
 if (!file.exists(calibrated_parcels_file)) {
   stop(

@@ -53,7 +53,7 @@ NEIGHBORHOOD_METADATA_FILE <- file.path(
 )
 JURISDICTION_FILE <- file.path(
   DATA_DIR,
-  "BOUNDARIES_jurisdictions_20260429.geojson"
+  "study_jurisdictions_dogs_head.geojson"
 )
 FEATURE_FILE <- file.path(OUTPUT_DIR, "hex_features.rds")
 ASSIGNMENT_FILE <- file.path(

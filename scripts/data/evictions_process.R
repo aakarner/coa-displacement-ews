@@ -322,7 +322,7 @@ if (
   )
 }
 
-eviction_jurisdictions_file <- file.path(DATA_DIR, "BOUNDARIES_jurisdictions_20260429.geojson")
+eviction_jurisdictions_file <- file.path(DATA_DIR, "study_jurisdictions_dogs_head.geojson")
 eviction_context_boundaries <- NULL
 if (file.exists(eviction_jurisdictions_file)) {
   eviction_context_boundaries <- st_read(eviction_jurisdictions_file, quiet = TRUE) %>%
