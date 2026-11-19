@@ -224,7 +224,27 @@ projects <- readRDS(PROJECT_FILE) %>%
     )
   )
 
-parcels <- readRDS(PARCEL_FILE) %>%
+promoted <- readRDS(PARCEL_FILE)
+# The promoted hierarchy also contains individually reviewed accounts added
+# after the estimator project table was frozen. Audit those accounts once.
+added <- promoted %>%
+  filter(unit_review_added_account) %>%
+  transmute(parcel_id = as.character(parcel_id), project_id = as.character(unit_model_project_id),
+    source_county, pre_validation_units = as.numeric(unit_land_use_pre_validation_units))
+stopifnot(!anyNA(added$project_id), !any(added$parcel_id %in% membership$parcel_id),
+  !any(added$project_id %in% projects$project_id))
+membership <- bind_rows(membership, select(added, parcel_id, project_id))
+reviewed_projects <- added %>%
+  group_by(project_id) %>%
+  summarise(project_counties = first(source_county), project_parcel_count = n(),
+    selected_observed_units = sum(pre_validation_units), .groups = "drop") %>%
+  mutate(project_grouping_methods = "reviewed_account", selected_observed_source = "reviewed_unit_inventory",
+    selected_observed_tier = "reviewed_account", model_candidate = FALSE, source_conflict_requires_review = FALSE,
+    project_is_multifamily_like = selected_observed_units >= 2,
+    core_multiunit_project = selected_observed_units >= 2, unit_count_treatment = "Reviewed documented total")
+projects <- bind_rows(projects, reviewed_projects)
+
+parcels <- promoted %>%
   transmute(
     parcel_id = as.character(parcel_id),
     source_county,
@@ -261,7 +281,7 @@ parcel_points <- parcels %>%
   st_transform(3857)
 
 austin_full_purpose <- st_read(BOUNDARY_FILE, quiet = TRUE) %>%
-  filter(jurisdiction_type == "FULL") %>%
+  filter(city_name == "CITY OF AUSTIN", jurisdiction_type == "FULL") %>%
   st_make_valid() %>%
   st_transform(3857) %>%
   summarise()

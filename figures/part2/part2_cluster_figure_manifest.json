@@ -2,10 +2,10 @@
   "schema_version": 2,
   "status": "paired_cluster_static_figures_complete",
   "measurement_version": "part2-fixed-components-v2",
-  "created_at_utc": "2026-10-08T03:22:00Z",
+  "created_at_utc": "2026-11-19T14:52:48Z",
   "sample_cells": 2515,
-  "fixed_city_center_cells": 6196,
-  "excluded_city_center_cells": 3681,
+  "fixed_city_center_cells": 6283,
+  "excluded_city_center_cells": 3768,
   "cluster_labels": ["C1", "C2", "C3", "C4", "C5", "C6", "C7"],
   "labels_are_risk_ranks": false,
   "alignment": "maximize shared-cell overlap with coeval fixed-2026 assignments, not feature-risk order",
@@ -33,84 +33,84 @@
   ],
   "inputs": [
     {
-      "path": "/Users/alexkarner/Repositories/coa-displacement-ews/output/hex_grid.rds",
-      "size": 645688,
-      "modified": "2026-10-07T22:56:19.656345-0400",
-      "sha256": "5a8ea56fc3a6bf6d53dd431336744afcd87909dff567a74fe62ad6b1bc615831"
+      "path": "output/hex_grid.rds",
+      "size": 652170,
+      "modified": "2026-11-19T07:59:37.153694-0600",
+      "sha256": "b66ddc0a5bdba3acaa830750b7fa10675a964c17c318f9a4fbd362fc49b4b5e6"
     },
     {
-      "path": "/Users/alexkarner/Repositories/coa-displacement-ews/output/part2/clusters/part2_cluster_assignments.rds",
-      "size": 292634,
-      "modified": "2026-10-07T23:20:53.859695-0400",
-      "sha256": "3e1e0aea80ae4027f878d784f7aeddd7c2ff5ef33c1f78390f91a61d48a665b2"
+      "path": "output/part2/clusters/part2_cluster_assignments.rds",
+      "size": 293589,
+      "modified": "2026-11-19T08:52:19.333956-0600",
+      "sha256": "254c67b46a42bb49bd6c862344b633edc5b1048a51bd0c5220e38dfd5d80df6f"
     },
     {
-      "path": "/Users/alexkarner/Repositories/coa-displacement-ews/output/part2/clusters/part2_cluster_profiles_long.csv",
-      "size": 15354,
-      "modified": "2026-10-07T23:20:18.358197-0400",
-      "sha256": "652f8360fb5455f389125d5c0b8ac3840651773416a43e7a1da6eca2580e2d9d"
+      "path": "output/part2/clusters/part2_cluster_profiles_long.csv",
+      "size": 15348,
+      "modified": "2026-11-19T08:51:34.238322-0600",
+      "sha256": "6db80dbf01b57b576b73250603325eb7505f0607b90f694b04122ecb91ee9419"
     },
     {
-      "path": "/Users/alexkarner/Repositories/coa-displacement-ews/output/part2/clusters/part2_cluster_run_manifest.json",
-      "size": 14454,
-      "modified": "2026-10-07T23:21:05.256247-0400",
-      "sha256": "6de3bed97604c084ac3dea77cc5bf70f9f016dab80a6c02d7390af9064c75b8e"
+      "path": "output/part2/clusters/part2_cluster_run_manifest.json",
+      "size": 14574,
+      "modified": "2026-11-19T08:52:38.153594-0600",
+      "sha256": "5b2c431a2d51f9fb5fb03eddec7e1f64f0542254a77d88e101c39230a4ffb20c"
     },
     {
-      "path": "/Users/alexkarner/Repositories/coa-displacement-ews/output/part2/matrix/part2_eligibility_by_hex.rds",
-      "size": 116701,
-      "modified": "2026-10-07T23:19:43.676374-0400",
-      "sha256": "94d540cbd2364630eca1296f346de9e5c974d2a96ea202021e4c4a12546c383d"
+      "path": "output/part2/matrix/part2_eligibility_by_hex.rds",
+      "size": 117737,
+      "modified": "2026-11-19T08:50:45.632095-0600",
+      "sha256": "638040b148f1a5269f69aa0e157715cef1f4a90bdfd6d8a96adee49f684afea0"
     },
     {
-      "path": "/Users/alexkarner/Repositories/coa-displacement-ews/output/part2/matrix/part2_features_paired.rds",
-      "size": 497508,
-      "modified": "2026-10-07T23:19:43.629432-0400",
-      "sha256": "966c63d97835abc2c887f896292610d14a0ef7a1ed14280b552e24712600e416"
+      "path": "output/part2/matrix/part2_features_paired.rds",
+      "size": 499404,
+      "modified": "2026-11-19T08:50:45.578936-0600",
+      "sha256": "49720ce57951b789f9bda36942d99894063b0ca72ee1f52a2950aac4824e7da9"
     },
     {
-      "path": "/Users/alexkarner/Repositories/coa-displacement-ews/R/pipeline.R",
+      "path": "R/pipeline.R",
       "size": 3122,
-      "modified": "2026-09-04T14:12:07.030004-0400",
+      "modified": "2026-11-19T07:57:35.786214-0600",
       "sha256": "b44bbf50008e0d92c012f79503c79ed615c868980cc8af7c3799892f791c2902"
     },
     {
-      "path": "/Users/alexkarner/Repositories/coa-displacement-ews/scripts/part2/visualize_cluster_comparison.R",
-      "size": 15574,
-      "modified": "2026-10-07T22:56:51.225351-0400",
-      "sha256": "fb22827e1c5f8c203ff3945228c9bb7a7846ac1b8edb690e7e3856a95706e9c3"
+      "path": "scripts/part2/visualize_cluster_comparison.R",
+      "size": 15749,
+      "modified": "2026-11-19T08:04:24.657023-0600",
+      "sha256": "087f18878873ad3ceb021df2da38bec47a543093a2d78557f6cea27414f13fe4"
     }
   ],
   "outputs": [
     {
-      "path": "/Users/alexkarner/Repositories/coa-displacement-ews/figures/part2/part2_cluster_comparison_maps.png",
-      "size": 1803424,
-      "modified": "2026-10-07T23:22:00.316235-0400",
-      "sha256": "763c95d53e40f672405dcc9dcc46ae6dfda871c9718cc129982b197c742f02e4"
+      "path": "figures/part2/part2_cluster_comparison_maps.png",
+      "size": 1790580,
+      "modified": "2026-11-19T08:52:48.499109-0600",
+      "sha256": "3ea8cf7e41f652bcc565bb5ec1e81fd55b8ce1229766dd89fd819f3d5ec4167b"
     },
     {
-      "path": "/Users/alexkarner/Repositories/coa-displacement-ews/figures/part2/part2_cluster_palette.csv",
+      "path": "figures/part2/part2_cluster_palette.csv",
       "size": 400,
-      "modified": "2026-10-07T23:22:00.685597-0400",
+      "modified": "2026-11-19T08:52:48.968028-0600",
       "sha256": "95255c13ec47a07f14486c7a3803bbf0268d2b8ce0af05330eefff3d3eed8552"
     },
     {
-      "path": "/Users/alexkarner/Repositories/coa-displacement-ews/figures/part2/part2_cluster_profile_heatmap.png",
-      "size": 374031,
-      "modified": "2026-10-07T23:22:00.683852-0400",
-      "sha256": "f78955c610db6cf3dc2687096a294e213bfddc21fca11220863b23c17aeccd67"
+      "path": "figures/part2/part2_cluster_profile_heatmap.png",
+      "size": 373437,
+      "modified": "2026-11-19T08:52:48.965911-0600",
+      "sha256": "ffac2e0c2ad9757071be11781a1bb38a09fdcbc0212d7678f7cb890cbe352237"
     },
     {
-      "path": "/Users/alexkarner/Repositories/coa-displacement-ews/figures/part2/part2_cluster_transition_heatmap.png",
-      "size": 224389,
-      "modified": "2026-10-07T23:22:00.496278-0400",
-      "sha256": "d946eb805d73cc1776a8c638bc155dfdee381f84f51d4835cd6b2699ab1db49c"
+      "path": "figures/part2/part2_cluster_transition_heatmap.png",
+      "size": 224935,
+      "modified": "2026-11-19T08:52:48.745178-0600",
+      "sha256": "c767a416124adc01fc2c1f78fb699945e5a8cf98f8825a467ff23102ee336807"
     },
     {
-      "path": "/Users/alexkarner/Repositories/coa-displacement-ews/figures/part2/part2_cluster_transition_plot_data.csv",
-      "size": 1662,
-      "modified": "2026-10-07T23:22:00.687633-0400",
-      "sha256": "f22dab8139785047ccbf410201be21532c49072c5dcb5eb6d61e53bba0c771d4"
+      "path": "figures/part2/part2_cluster_transition_plot_data.csv",
+      "size": 1663,
+      "modified": "2026-11-19T08:52:48.970227-0600",
+      "sha256": "7890844e361d29a20f4ea9246d3c0866a6bfe6de2d7b8898cd1d11f5ae0f2eb8"
     }
   ],
   "runtime": {

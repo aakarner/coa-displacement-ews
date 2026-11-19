@@ -22,7 +22,10 @@ The study uses **8,031 H3 resolution-9 cells**. The grid covers Austin’s
 April 29, 2026 full-purpose boundary and the Dog’s Head annexation effective
 June 1. The expansion added 81 hexagons and preserved all 7,950 existing IDs
 and geometries. **6,283 cells** have their projected point-on-surface inside
-the study boundary. The public map includes a **Zoom to Dog’s Head** button
+the study boundary. The current analysis classifies **2,693 cells**, and
+**2,515 cells** qualify for the 2025–2026 comparison. None of the 88 cells
+centered in Dog’s Head meet the 20-home threshold in the April inventory.
+The public map includes a **Zoom to Dog’s Head** button
 and a switchable development outline. [Public cluster map](https://aakarner.github.io/coa-displacement-ews/)
 and [study boundary definition](docs/decisions/0021-dogs-head-study-boundary.md).
 

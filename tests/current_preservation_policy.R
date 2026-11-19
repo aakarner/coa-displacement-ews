@@ -3,6 +3,10 @@
 # Generated current Part1 products are released by decision 0013.
 # Decision 0014 also authorizes rebuilding the annual eviction proxy.
 current_preservation_entries <- function(entries) {
+  # Older inventories stored absolute paths from the checkout that created them.
+  # Verify their recorded hashes against this checkout's copies of those files.
+  entries$path <- sub(paste0(normalizePath("."), "/"), "", entries$path, fixed = TRUE)
+  entries$path <- sub("^.*/coa-displacement-ews/", "", entries$path)
   model_path <- "output/part1/baseline_cluster_model.rds"
   if (!file.exists(model_path)) return(entries)
   model <- readRDS(model_path)
@@ -13,7 +17,7 @@ current_preservation_entries <- function(entries) {
       digest::digest(file="output/part1/measurement/current_measurement_manifest.json",algo="sha256")),
     identical(model$interpretation$centroids_sha256,digest::digest(model$centroids,algo="sha256")),
     identical(model$interpretation$labels_sha256,digest::digest(file="config/amenity_cluster_labels.csv",algo="sha256")))
-  p <- sub(paste0(normalizePath("."),"/"),"",entries$path,fixed=TRUE)
+  p <- entries$path
   replaced <- startsWith(p,"output/part1/") |
     p %in% c("output/hex_features.rds","output/feature_list.csv","output/feature_coverage_audit.csv",
       "output/part2/baseline_fixed_cluster_assignments.csv","output/part2/baseline_fixed_cluster_assignment_summary.csv") |
@@ -76,6 +80,24 @@ current_preservation_entries <- function(entries) {
     grid_products <- c(grid_products, "figures/10_hex_grid_city_boundary.png",
       "figures/10_hex_grid_city_boundary.pdf")
     replaced <- replaced | p %in% grid_products
+  }
+  # Decision 0021 rebuilds these grid-dependent stages. Pin their current
+  # products to the before/after receipts from the matching expanded-grid run.
+  refreshed <- grepl(paste0("^output/(amenity_source_(audit|candidates)|appraisal_|",
+    "eviction_filings_(by_hex|full_geocoded_hex|monthly_by_jp)|land_use_unit_classification_|",
+    "nonresidential_unit_|map_orientation_reference|ownership_(change_interval_audit|",
+    "snapshot_coverage|transaction_)|transaction_(event_type_qa|history_coverage|source_year_qa)|",
+    "williamson_eviction_geocode(_arcgis|_coa|_local)?_(qa|review))"), p) & !replaced
+  if (any(refreshed)) {
+    root <- "output/part2/matrix"
+    run <- jsonlite::read_json(file.path(root, "part2_matrix_run_manifest.json"))
+    stopifnot(run$audit_hexes == grid_contract()$grid_cells)
+    before <- readRDS(file.path(root, "existing_outputs_before.rds"))
+    after <- read.csv(file.path(root, "existing_outputs_preservation_after.csv"))
+    stopifnot(identical(before$path, after$path), identical(before$sha256, after$sha256))
+    i <- match(p[refreshed], sub(paste0(normalizePath("."), "/"), "", after$path, fixed = TRUE))
+    stopifnot(!anyNA(i))
+    entries$sha256[refreshed] <- after$sha256[i]
   }
   # Other files remain protected by their dated inventories.
   entries[!replaced,,drop=FALSE]

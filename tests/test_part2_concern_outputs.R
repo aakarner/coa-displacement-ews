@@ -52,9 +52,27 @@ before_hashes <- vapply(local_inputs, digest::digest, character(1), file = TRUE,
 
 # These are the explicitly reviewed human categories. C numbers are nominal;
 # their numerical order is not used to calculate either rank or direction.
-approved_rank <- c(C2 = 1L, C5 = 2L, C7 = 2L, C6 = 3L, C4 = 1L, C3 = 4L, C1 = 2L)
+approved_profile_rank <- c(
+  "Lower measured pressure" = 1L,
+  "Selected 311 activity and vulnerability" = 2L,
+  "Corporate ownership concentration and vulnerability" = 2L,
+  "Demolition concentration" = 3L,
+  "Higher and rising rents, lower vulnerability" = 1L,
+  "Eviction filing concentration" = 4L,
+  "Nearby amenity activity" = 2L)
 tier_names <- c("Low", "Moderate", "High", "Very high")
 mapping <- config$clusters
+check(!anyDuplicated(mapping$profile) && setequal(mapping$profile, names(approved_profile_rank)),
+  "exactly seven approved substantive profiles")
+approved_rank <- setNames(unname(approved_profile_rank[mapping$profile]), mapping$cluster)
+cluster_for <- setNames(mapping$cluster, mapping$profile)
+low_cluster <- cluster_for[["Lower measured pressure"]]
+request_cluster <- cluster_for[["Selected 311 activity and vulnerability"]]
+ownership_cluster <- cluster_for[["Corporate ownership concentration and vulnerability"]]
+demolition_cluster <- cluster_for[["Demolition concentration"]]
+rent_cluster <- cluster_for[["Higher and rising rents, lower vulnerability"]]
+eviction_cluster <- cluster_for[["Eviction filing concentration"]]
+amenity_cluster <- cluster_for[["Nearby amenity activity"]]
 check(config$schema_version == 1L && config$measurement_version == "part2-fixed-components-v2",
   "reviewed mapping uses corrected measurement contract")
 check(model$schema_version == "part2-historical-clusters-v2" &&
@@ -245,31 +263,34 @@ check(all(unit_support$higher_share + unit_support$lower_share <= unit_support$m
 baseline_clusters <- x$cluster_2025
 centers <- model$baseline$centers
 signal_features <- setdiff(model$features, "demographic_vulnerability_index")
-check(all(centers["C2", signal_features] < 0), "C2 six signal indices below their baseline means")
-check(which.max(centers[, "sr_311_pressure_index"]) == match("C5", rownames(centers)) &&
-  centers["C5", "demographic_vulnerability_index"] > 0, "C5 request activity and vulnerability anchor")
-check(which.max(centers[, "ownership_pressure_index"]) == match("C7", rownames(centers)) &&
-  centers["C7", "demographic_vulnerability_index"] > 0, "C7 ownership and vulnerability anchor")
+check(all(centers[low_cluster, signal_features] < 0), "Lower-pressure six signal indices below their baseline means")
+check(which.max(centers[, "sr_311_pressure_index"]) == match(request_cluster, rownames(centers)) &&
+  centers[request_cluster, "demographic_vulnerability_index"] > 0, "Selected-request activity and vulnerability anchor")
+check(which.max(centers[, "ownership_pressure_index"]) == match(ownership_cluster, rownames(centers)) &&
+  centers[ownership_cluster, "demographic_vulnerability_index"] > 0, "Ownership and vulnerability anchor")
 demo <- readRDS("output/part2/demolitions/demolition_features_paired.rds")
 demo <- demo[demo$analysis_as_of_date == dates[1], ]
 demo <- demo[match(x$hex_id, demo$hex_id), ]
-check(all(demo$demo_latest_24mo[baseline_clusters == "C6"] > 0) &&
-  which.max(centers["C6", ]) == match("demolition_pressure_index", colnames(centers)), "C6 mapped recent permit and dominant demolition anchor")
+check(all(demo$demo_latest_24mo[baseline_clusters == demolition_cluster] > 0) &&
+  which.max(centers[demolition_cluster, ]) == match("demolition_pressure_index", colnames(centers)), "Demolition-profile mapped recent permit and dominant demolition anchor")
 rate <- 100 * recent[, 1] / fixed_units
 rates_by_cluster <- tapply(rate, baseline_clusters, mean)
-check(all(recent[baseline_clusters == "C3", 1] > 0) && round(rates_by_cluster["C3"], 1) == 11.7 &&
-  all(round(rates_by_cluster[names(rates_by_cluster) != "C3"], 1) <= 2.4) &&
-  mean(100 * (recent[baseline_clusters == "C3", 1] - previous[baseline_clusters == "C3", 1]) /
-    fixed_units[baseline_clusters == "C3"]) > 0 && centers["C3", "demographic_vulnerability_index"] > 0,
-  "C3 filing concentration, relative rate, positive change and vulnerability anchors")
+check(all(recent[baseline_clusters == eviction_cluster, 1] > 0) && rates_by_cluster[eviction_cluster] > max(rates_by_cluster[names(rates_by_cluster) != eviction_cluster]) &&
+  mean(100 * (recent[baseline_clusters == eviction_cluster, 1] - previous[baseline_clusters == eviction_cluster, 1]) /
+    fixed_units[baseline_clusters == eviction_cluster]) > 0 && centers[eviction_cluster, "demographic_vulnerability_index"] > 0,
+  "Eviction-profile filing concentration, relative rate, positive change and vulnerability anchors")
+filing_note <- mapping$rationale[mapping$cluster == eviction_cluster]
+check(grepl(sprintf("%.1f per 100 units", rates_by_cluster[eviction_cluster]), filing_note, fixed = TRUE) &&
+  grepl(sprintf("at most %.1f", max(rates_by_cluster[names(rates_by_cluster) != eviction_cluster])),
+    filing_note, fixed = TRUE), "written filing rates agree with raw counts and denominators")
 acs <- readRDS("output/part2/acs/acs_features_paired.rds")
 acs <- acs[acs$analysis_as_of_date == dates[1], ]
 acs <- acs[match(x$hex_id, acs$hex_id), ]
-check(mean(acs$acs_rent_current_real[baseline_clusters == "C4"]) > mean(acs$acs_rent_current_real) &&
-  mean(acs$acs_rent_growth_recent_annualized_pct[baseline_clusters == "C4"]) > 0 &&
-  which.min(centers[, "demographic_vulnerability_index"]) == match("C4", rownames(centers)),
-  "C4 higher, rising rent and lowest vulnerability anchors")
-check(which.max(centers[, "amenity_change_index"]) == match("C1", rownames(centers)), "C1 nearby amenity exposure anchor")
+check(mean(acs$acs_rent_current_real[baseline_clusters == rent_cluster]) > mean(acs$acs_rent_current_real) &&
+  mean(acs$acs_rent_growth_recent_annualized_pct[baseline_clusters == rent_cluster]) > 0 &&
+  which.min(centers[, "demographic_vulnerability_index"]) == match(rent_cluster, rownames(centers)),
+  "Higher-rent, rising rent and lowest vulnerability anchors")
+check(which.max(centers[, "amenity_change_index"]) == match(amenity_cluster, rownames(centers)), "Amenity-profile nearby amenity exposure anchor")
 
 # Exact reviewed-run fixture supplements the recomputation above. A future
 # model must obtain a new reviewed hash/mapping, not silently reuse these labels.

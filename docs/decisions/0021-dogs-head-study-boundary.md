@@ -23,8 +23,13 @@ meet the City-center rule.
 Parts 1, 2 and 3 use the same expanded fixed study area. Both comparison
 vintages retain their original observation cutoffs. In particular, historical
 311 and demolition coverage still follows the dated jurisdiction records.
-Planned homes do not count toward the 20-unit minimum. The public map outlines
-the annexation and allows readers to inspect the eligibility of the underlying
+All 87 newly included centers were in the City’s extraterritorial jurisdiction
+through both baseline windows. The demolition and selected City 311 series
+lack coverage there. The Travis court filing source covers those centers at
+both cutoffs.
+The April 2026 housing inventory assigns zero units to the 88 cells centered
+in the annexation. The 20-unit minimum uses observed housing. The public map outlines the
+annexation and allows readers to inspect the eligibility of the underlying
 cells.
 
 The 2025 Williamson certified parcel supplement keeps its reviewed 7,027-cell
@@ -38,3 +43,16 @@ The historical Williamson address lookup uses the published September 4
 snapshot. The pipeline checks the source and QA checksums and verifies every
 referenced cell against the current grid and county crosswalk. Exact City,
 grid and court screening still runs for the expanded geography.
+
+Two previously excluded Travis filings have usable geocodes inside the annexed
+area. The annual outcome panel admits both, and one falls within the shorter
+paired filing history. An independent check places each source point inside
+the ordinance footprint, outside the April boundary and in its assigned hex.
+
+Across Austin, the same 2,693 cells qualify for Part 1 and the same 2,515
+qualify for Part 2 as in the previously published analysis. After refitting
+and matching the seven profiles, 2,687 baseline cells retain their profile
+and six change. The expanded grid slightly changes ACS vulnerability and
+amenity index values among eligible cells. For the paired analysis, all 2,515
+retain their 2025 profile. One cell changes its 2026 assignment under the
+fixed 2025 model.

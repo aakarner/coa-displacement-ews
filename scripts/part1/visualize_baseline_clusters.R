@@ -410,6 +410,16 @@ print_progress("Creating static cluster map...")
 dogs_head <- st_read(project_path("config", "geography", "dogs_head.geojson"), quiet = TRUE) %>%
   st_transform(3083) %>% st_make_valid() %>% summarise() %>% st_transform(4326)
 dogs_head_label <- "Dog’s Head development"
+cell_centers <- st_point_on_surface(st_transform(st_geometry(map_data), 3083))
+dogs_cells <- lengths(st_covered_by(cell_centers, st_transform(dogs_head, 3083))) > 0L
+dogs_units <- sum(map_data$residential_units[dogs_cells])
+dogs_housing_note <- if (is.finite(dogs_units)) {
+  paste0("The ", analysis_cutoff_label, " inventory records ",
+    format(dogs_units, big.mark = ","), " mapped homes across the ", sum(dogs_cells),
+    " cells centered in the development. ")
+} else {
+  paste0("The ", analysis_cutoff_label, " housing inventory has incomplete coverage here. ")
+}
 p_static <- ggplot() +
   geom_sf(
     data = unclassified_map_data,
@@ -695,7 +705,10 @@ interactive_map <- interactive_map %>%
     label = dogs_head_label,
     popup = HTML(paste0("<strong>Dog’s Head development</strong><br>",
       "Austin annexed this area effective June 1, 2026. ",
-      "Cluster measurements use evidence through ", analysis_cutoff_label, ".<br>",
+      dogs_housing_note, "Each cell needs at least ", minimum_residential_units,
+      " mapped homes to receive a cluster. ",
+      "The added area was in Austin’s extraterritorial jurisdiction during the historical ",
+      "baseline periods, so City demolition counts are unavailable there.<br>",
       "<a href='https://www.austintexas.gov/financial-services/dogs-head-development'>City project page</a>")),
     options = pathOptions(pane = "development_boundary")) %>%
   addLayersControl(

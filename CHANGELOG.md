@@ -5,6 +5,19 @@ short running record, not a copy of every model run. Current methods describe
 what the code does; decision records explain why; current audit reports give
 the results and validation. Git records code changes.
 
+## 2026-11-19 — Add the Dog’s Head annexation
+
+- Extend the fixed study footprint to the four tracts Austin annexed on
+  June 1, 2026. The grid gains 81 cells and includes 87 additional cell
+  centers under the City selection rule.
+- Rebuild all three analytical parts at their original observation dates.
+  The same 2,693 cells qualify for the baseline and the same 2,515 qualify
+  for the paired comparison. Six baseline cells change substantive profile.
+- Outline the development on the public map and add a zoom button. The 88
+  cells centered in Dog’s Head have zero mapped homes in the April inventory.
+  Historical demolition and selected 311 coverage is unavailable in the
+  newly included area. [Study boundary and validation](docs/decisions/0021-dogs-head-study-boundary.md).
+
 ## 2026-10-07 — Complete residential repairs and expand the H3 surface
 
 - Promote the accumulated residential, ownership and case-geography repairs.
