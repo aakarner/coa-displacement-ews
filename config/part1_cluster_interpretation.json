@@ -1,20 +1,21 @@
 {
   "schema_version": 1,
-  "review_date": "2026-11-19",
+  "review_date": "2026-11-20",
   "measurement_version": "complete-components-v2",
   "analysis_as_of_date": "2026-04-01",
-  "centroids_sha256": "860c2bdc138c2d28593dafdc45d134863363b695ff6809e5e383edf24552dda1",
-  "labels_sha256": "80947312c2f1be53ab57fc36dd99083765f10a6ea6a216620bdc84586f886f80",
+  "centroids_sha256": "4a01dd0f3d6aea4a8ebadde448ceaed504011718d60a7bca3511812f645de8f5",
+  "labels_sha256": "0c3088ecfdfaf4a26d82016c6ca510166c3db7ec8a5f111fea8d241924adae80",
   "eligibility_rule": "rolling_scored_24_months_v2",
-  "rationale": "Checked the seven refitted profiles after expanding the fixed study area to include Dog’s Head. Each profile retains its substantive interpretation and concern tier. Every eviction-profile cell has recent filings, averaging 13.7 per 100 units. Every demolition-profile cell has a recent residential permit.",
+  "rationale": "The April 1, 2026 baseline uses eight equally weighted standardized indices on 2,693 eligible cells of the 8,031-cell grid. The two CODE indices count City folders of each type regardless of reporter or 311 linkage. The structure-condition and abatement profiles remain distinct. Their Moderate concern tiers and the six other qualitative tiers follow the reviewed profiles.",
   "human_concern_rank_by_cluster": {
     "3": 1,
-    "5": 1,
+    "8": 1,
     "1": 2,
+    "6": 2,
     "2": 2,
-    "7": 2,
-    "6": 3,
-    "4": 4
+    "4": 2,
+    "5": 3,
+    "7": 4
   },
   "probability_calibration": false,
   "review_required_when_centroids_change": true

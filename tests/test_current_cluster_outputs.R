@@ -5,7 +5,7 @@ m <- readRDS("output/part1/baseline_cluster_model.rds")
 r <- readRDS("output/amenity_cluster_sensitivity.rds")
 x <- st_drop_geometry(readRDS("output/hex_features.rds"))
 eligible <- x$primary_cluster_eligible
-stopifnot(!anyNA(eligible),m$k==7L,length(m$features)==7L,
+stopifnot(!anyNA(eligible),m$k==8L,length(m$features)==8L,
   identical(m$measurement_version,"complete-components-v2"),
   identical(m$measurement_scope,"single_cutoff_current_sample"),
   m$analysis_as_of_date==as.Date("2026-04-01"),sum(eligible)==r$n_observations,
@@ -21,9 +21,11 @@ z <- scale(a)
 d <- sapply(seq_len(m$k),function(k) sqrt(rowSums(sweep(z,2,m$centroids[k,],"-")^2)))
 assignment <- max.col(-d,ties.method="first")
 eq(assignment,m$training_assignment)
+review_centers <- read.csv("config/part1_split_complaint_centers_2026_04.csv")
+eq(unname(m$centroids), as.matrix(review_centers[m$features]))
 eq(m$training_minimum_distance,apply(d,1,min))
 eq(m$training_margin_confidence,apply(d,1,function(row){v<-sort(row);1-v[1]/v[2]}))
-for(k in 1:7)eq(m$centroids[k,],colMeans(z[assignment==k,,drop=FALSE]))
+for(k in seq_len(m$k))eq(m$centroids[k,],colMeans(z[assignment==k,,drop=FALSE]))
 selected <- r$assignments[r$assignments$specification==m$specification & r$assignments$k==m$k,]
 eq(selected$cluster[match(x$hex_id[eligible],selected$hex_id)],assignment)
 published <- read_csv("output/part1/baseline_cluster_assignments.csv",show_col_types=FALSE)
@@ -45,4 +47,4 @@ eq(summary$smallest_cluster_hexes,min(table(assignment)))
 eq(summary$largest_cluster_hexes,max(table(assignment)))
 paired <- readRDS("output/part2/matrix/part2_eligibility_by_hex.rds")
 stopifnot(all(paired$hex_id[paired$common_comparison_ready] %in% m$training_hex_ids))
-cat("Independent current cluster audit passed:",sum(eligible),"current cells, seven reviewed profiles, current scaling, exact assignments, margins, silhouette, labels and frozen-model reproduction.\n")
+cat("Independent current cluster audit passed:",sum(eligible),"current cells, eight reviewed profiles, current scaling, exact assignments, margins, silhouette, labels and frozen-model reproduction.\n")

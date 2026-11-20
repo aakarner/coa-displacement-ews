@@ -1,8 +1,7 @@
 # Current Part 1 measurement
 
 Part 1 reconstructs the April 1, 2026 snapshot on all eligible current cells.
-It shares the corrected component formulas with Part 2, without importing the
-paired eligibility mask. Source reconstructions currently live under
+Part 1 uses current eligibility and separates the two CODE folder indicators. Source reconstructions currently live under
 output/part2/ because that is where they were first assembled; their storage
 location does not impose a two-date requirement on Part 1.
 
@@ -49,30 +48,34 @@ location does not impose a two-date requirement on Part 1.
   other cases sharing an address cannot inherit the correction. An unresolved
   apartment number can remain flagged when the combined case evidence supports
   one property. No source address or housing-unit count is changed by that review.
-- **311:** recent selected-request rate, density and signed rate change, each
-  one third. Rate and density intentionally put two thirds of the weight on
-  current activity. Only the configured Code Officer intake types are used.
+- **CODE cases.** Count distinct City folders by opening date and City category.
+  Both structure-condition and property-abatement measures include every reporter
+  and request-link status. A folder's property point takes precedence. Missing
+  points can use a matched request location or a prior unambiguous full-address
+  match. The geographic support follows the current and historical City coverage.
+  Within each stream, average the recent rate per 100 homes, recent density per
+  square kilometer and signed rate change from the preceding year after scaling.
 - **Demolitions/amenities:** retain the corrected Part 2 definitions and exact
   windows, requiring all terms/category scores.
 
-All seven indices require complete fixed recipes. Component clipping uses the
+All eight indices require complete fixed recipes. Component clipping uses the
 same p1/p99 method as Part 2, but the current reference is estimated from
 2026 domain support. Signed event changes use ±q99(abs(change)), mapping zero
 to 50 (also the flagged degenerate-scale value). Missing stays missing. A
 zero-filing/zero-change eviction score can therefore be 25, not literal no risk.
-Part 1 subsequently standardizes the seven indices using its eligible 2026
+Part 1 subsequently standardizes the eight indices using its eligible 2026
 sample. Part 2 retains both component bounds and standardization from 2025.
 
 ## Eligibility and source scope
 
 Require current FULL-purpose city-center membership, at least 20 fixed units,
 current ownership evidence, usable event coverage, retrospective amenity
-usability and every component of all seven indices. Do not require the cell
+usability and every component of all eight indices. Do not require the cell
 to pass the 2025 snapshot. Keep all 8,031 audit cells and record each exclusion. The fixed study area includes the June 1, 2026 Dog’s Head annexation at both observation dates.
 
 The dated event-domain reconstructions are reused as raw measures and rescored
 for the current reference. They are not downloaded or geocoded again. Hays and
-Williamson JP3 filing gaps, the coordinate-required 311 query, uncertain
+Williamson JP3 filing gaps, unlocatable CODE folders, uncertain
 amenity completeness and whole-hex boundary denominators remain limitations.
 The retrospective current snapshot is not a leakage-safe forecast backtest.
 
@@ -94,6 +97,7 @@ the review audit reports these changes separately from case exclusions.
 With the reviewed local source reconstructions available, run:
 
 ```sh
+Rscript scripts/features/build_code_folder_events.R
 Rscript scripts/features/build_current_measurement.R
 Rscript scripts/features/build_current_features.R
 Rscript scripts/audits/features.R

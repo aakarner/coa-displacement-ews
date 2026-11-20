@@ -7,6 +7,7 @@ source("R/acs_snapshot_scoring.R")
 source("R/ownership_snapshots.R")
 source("R/part2_index_scoring.R")
 source("R/part2_event_scoring.R")
+source("R/complaint_streams.R")
 source("R/amenity_scoring.R")
 source("R/part2_feature_matrix.R")
 source("R/current_measurement.R")
@@ -31,6 +32,7 @@ pins <- bind_rows(lapply(seq_len(nrow(registry)), function(i) {
   part2_matrix_verify_source(file.path("output/part2", d, paste0(ifelse(d == "ownership_index", d, stem), "_run_manifest.json")),
     file.path("output/part2", d, paste0(stem, "_features_paired.rds")), registry$status[i])
 }))
+paths <- c(paths, complaint_stream_inputs())
 before <- build_file_manifest(unique(normalizePath(c(paths, pins$path), mustWork = TRUE)), require_all = TRUE, hash_files = TRUE)
 grid <- readRDS(paths[["grid"]]); ids <- grid$hex_id
 units <- st_drop_geometry(readRDS(paths[["units"]]))
@@ -69,6 +71,9 @@ for (domain in c("sr311", "demolitions", "evictions")) {
     domains[[domain]] <- part2_apply_event_scaling(x, scaling[[domain]])$features
   }
 }
+split <- score_complaint_streams(domains$sr311,cutoff)
+domains$sr311 <- split$features
+scaling$complaint_streams <- split$scaling
 a <- readRDS(paths[["amenities"]]); a <- order_rows(a[a$amenity_analysis_as_of_date == cutoff, ])
 scaling$amenities <- amenity_fit_scaling(a, cutoff)
 domains$amenities <- amenity_apply_scaling(a, scaling$amenities)$features
@@ -88,7 +93,7 @@ for (domain in names(domains)) {
   stopifnot(identical(d$hex_id, ids))
   fields <- switch(domain,
     acs = names(d), ownership = names(d),
-    sr311 = grep("^sr_311", names(d), value = TRUE),
+    sr311 = grep("^(sr_311|code_folder|structure_condition|property_abatement)", names(d), value = TRUE),
     demolitions = grep("^(demo_|demolition_|hex_center_)", names(d), value = TRUE),
     evictions = grep("^eviction", names(d), value = TRUE),
     amenities = names(d))
@@ -97,7 +102,12 @@ for (domain in names(domains)) {
 for (domain in c("sr311", "demolitions", "evictions")) {
   x[[paste0(domain, "_scoring_reference")]] <- cutoff
 }
-indices <- part2_matrix_indices(); contract <- part2_matrix_contract()
+contract <- part2_matrix_contract()
+streams <- c("structure_condition", "property_abatement")
+contract$sr311$scores <- setNames(lapply(streams, function(stream) {
+  paste0(stream, c("_rate_score", "_density_score", "_change_score"))
+}), streams)
+indices <- unlist(lapply(contract, function(domain) names(domain$scores)), use.names = FALSE)
 for (domain in names(contract)) for (index in names(contract[[domain]]$scores)) {
   terms <- contract[[domain]]$scores[[index]]
   expected <- rowMeans(as.matrix(x[terms]))
@@ -138,8 +148,8 @@ manifest <- list(schema_version = 1L, status = "current_measurement_complete_v2"
   measurement_version = "complete-components-v2", eligible_cells = sum(x$primary_cluster_eligible),
   rent = "BG reliable across current triplet, else tract across current triplet; no prior-snapshot gate",
   ownership = "Current-year jointly known parcels, units>=20 and >=95% parcel/unit coverage; no prior-year gate",
-  scoring = "Same complete equal-weight recipes as Part2; component bounds estimated on current 2026 domain support; signed zero change=50",
-  comparison_caution = "Part2 uses paired source support and frozen 2025 component/cluster scales; equal formula does not mean identical scores",
+  scoring = "Eight equally weighted indicators, including two City CODE folder streams. Component bounds use current 2026 support. Signed zero change scores 50.",
+  comparison_caution = "Historical comparisons have their own feature specification, paired source support and frozen reference scales.",
   source_products_unchanged = TRUE, inputs = build_file_manifest(unique(normalizePath(c(before$path, code), mustWork = TRUE)), require_all = TRUE, hash_files = TRUE),
   outputs = build_file_manifest(list.files(root, full.names = TRUE, pattern = "[.](csv|rds)$"), require_all = TRUE, hash_files = TRUE))
 jsonlite::write_json(manifest, file.path(root, "current_measurement_manifest.json"), auto_unbox = TRUE, pretty = TRUE, na = "null")

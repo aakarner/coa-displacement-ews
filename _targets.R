@@ -906,9 +906,16 @@ list(
 
   # Shared feature layer for the baseline vintage.
   # Audited reconstructions are read-only inputs, not the paired eligible mask.
+  tar_target(code_folder_sources, c("data/CC_Folders_2016_2026_v2.csv",
+    "data/raw_311/cc_folder_code_requests.csv", "config/311_code_complaint_categories.csv",
+    "scripts/features/build_code_folder_events.R"), format = "file"),
+  tar_target(code_folder_events, run_r_script_stage("scripts/features/build_code_folder_events.R",
+    "output/code_folders/events.rds", dependencies = list(code_folder_sources, hex_grid,
+      current_austin_jurisdiction_boundary)), format = "file"),
   tar_target(
     current_measurement_inputs,
     {
+    code_folder_events
     paired_demolition_snapshots
     paired_amenity_snapshots
     paired_eviction_snapshots
@@ -929,7 +936,7 @@ list(
       "output/part2/evictions/eviction_run_manifest.json",
       "output/part2/amenities/amenity_features_paired.rds",
       "output/part2/amenities/amenity_run_manifest.json",
-      "R/current_measurement.R", "R/acs_snapshot_scoring.R",
+      "R/current_measurement.R", "R/complaint_streams.R", "output/code_folders/events.rds", "R/acs_snapshot_scoring.R",
       "R/part2_index_scoring.R", "R/part2_event_scoring.R",
       "R/part2_feature_matrix.R", "R/amenity_scoring.R", "R/ownership_snapshots.R"
     ), require_all = TRUE, hash_files = TRUE)
@@ -1061,7 +1068,6 @@ list(
   tar_target(
     part1_map_assets,
     c(
-      "config/geography/dogs_head.geojson",
       "config/webmap_cluster_descriptions.csv",
       "scripts/part1/webmap/address-search.js",
       "scripts/part1/webmap/address-search.css"
@@ -1089,6 +1095,7 @@ list(
     ),
     format = "file"
   ),
+  tar_target(reviewed_part1_centroids, "config/part1_split_complaint_centers_2026_04.csv", format = "file"),
   tar_target(
     part1_validation_script,
     "scripts/audits/part1.R",
@@ -1109,6 +1116,7 @@ list(
         part1_cluster_analysis,
         part1_baseline_model,
         part1_visualizations,
+        reviewed_part1_centroids,
         feature_dictionary,
         cluster_labels,
         pipeline_code_files,

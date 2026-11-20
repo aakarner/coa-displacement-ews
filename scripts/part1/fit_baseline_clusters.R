@@ -3,8 +3,8 @@
 ################################################################################
 #
 # Isolates the effect of amenity pressure on the balanced clustering model:
-#   1. Baseline: six equally scaled conceptual-domain indices
-#   2. Amenity augmented: the same six indices plus amenity_change_index
+#   1. Baseline: seven equally scaled conceptual-domain indices
+#   2. Amenity augmented: the same seven indices plus amenity_change_index
 #
 # Both specifications use the same complete-case hex sample. Cluster counts from
 # 2 through CLUSTER_MAX_K are compared using silhouette width, the gap statistic,
@@ -17,7 +17,7 @@
 #   CLUSTER_GAP_BOOTSTRAPS       default: 100
 #   CLUSTER_STABILITY_REPLICATES default: 100
 #   CLUSTER_STABILITY_SHARE      default: 0.80
-#   EWS_AMENITY_CLUSTER_K        default: 6; shared substantive solution
+#   EWS_AMENITY_CLUSTER_K        default: 8; shared substantive solution
 #
 # Outputs:
 #   output/amenity_cluster_sensitivity.rds
@@ -120,8 +120,9 @@ baseline_vars <- c(
   "demographic_vulnerability_index",
   "demolition_pressure_index",
   "eviction_pressure_index",
-  "sr_311_pressure_index",
-  "ownership_pressure_index"
+  "ownership_pressure_index",
+  "structure_condition",
+  "property_abatement"
 )
 amenity_var <- "amenity_change_index"
 all_vars <- c(baseline_vars, amenity_var)
@@ -913,7 +914,8 @@ feature_labels <- c(
   demographic_vulnerability_index = "Demographic vulnerability",
   demolition_pressure_index = "Demolition pressure",
   eviction_pressure_index = "Eviction pressure",
-  sr_311_pressure_index = "311 pressure",
+  structure_condition = "Structure condition",
+  property_abatement = "Property abatement",
   ownership_pressure_index = "Corporate ownership pressure",
   amenity_change_index = "Amenity pressure"
 )

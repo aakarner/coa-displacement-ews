@@ -1107,6 +1107,7 @@ feature_cols <- hex_features %>%
       "sr_311_smoke_signal_latest_12mo_per_100_units",
       "sr_311_latest_12mo_density", "sr_311_smoke_signal_latest_12mo_density",
       "sr_311_smoke_signal_share", "sr_311_pressure_index",
+      "structure_condition", "property_abatement",
       "pct_corporate_units", "pct_corporate_parcels",
       "pct_financialized_owner_parcels", "corporate_owned_units_per_km2",
       "residential_units_per_km2", "ownership_pressure_index",
@@ -1153,7 +1154,7 @@ feature_list <- tibble(
     str_detect(feature_name, "land_value|appraisal") ~ "Appraisal",
     str_detect(feature_name, "demo") ~ "Demolitions",
     str_detect(feature_name, "eviction") ~ "Evictions",
-    str_detect(feature_name, "sr_311") ~ "311",
+    str_detect(feature_name, "sr_311|structure_condition|property_abatement") ~ "311",
     str_detect(feature_name, "transaction") ~ "Transactions",
     str_detect(feature_name, "amenity") ~ "Amenities",
     str_detect(

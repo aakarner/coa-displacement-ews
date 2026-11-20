@@ -80,7 +80,6 @@ specs <- list(rent_pressure_citywide_index=c("acs_rent_current_real","acs_rent_g
   demographic_vulnerability_index=c("median_income_real","pct_renter","poverty_rate","pct_rent_burden_30plus","pct_college"),
   demolition_pressure_index=c("demo_recent_density","demo_trend_positive","demo_total_recent_density"),
   eviction_pressure_index=c("eviction_latest_12mo_per_100_units","eviction_latest_12mo_rate_change_per_100_units"),
-  sr_311_pressure_index=c("sr_311_smoke_signal_latest_12mo_per_100_units","sr_311_smoke_signal_latest_12mo_density","sr_311_smoke_signal_latest_12mo_rate_change_per_100_units"),
   ownership_pressure_index=names(own_values))
 for(index in names(specs)){
   columns<-specs[[index]]
@@ -91,12 +90,16 @@ for(index in names(specs)){
 amenity_scores<-sapply(c("cafe","full_service_restaurant","drinking_place"),function(g)
   (normalize(x[[paste0(g,"_recent")]])+normalize(pmax(x[[paste0(g,"_recent")]]-x[[paste0(g,"_previous")]],0)))/2)
 eq(x$amenity_change_index,rowMeans(amenity_scores))
-indices<-c(names(specs),"amenity_change_index")
-complete<-rowSums(is.finite(as.matrix(x[indices])))==7
-gates<-x$in_current_city_scope & x$minimum_unit_support & coverage & x$sr_311_poc_coverage_usable &
+source("tests/complaint_stream_reference.R")
+streams <- c("structure_condition", "property_abatement")
+truth <- audit_complaint_streams(x)
+for (name in unlist(lapply(streams, paste0, c("", "_recent", "_density_score", "_change_score", "_rate_score")))) eq(x[[name]], truth[[name]])
+indices<-c(names(specs),streams,"amenity_change_index")
+complete<-rowSums(is.finite(as.matrix(x[indices])))==length(indices)
+gates<-x$in_current_city_scope & x$minimum_unit_support & coverage & x$code_folder_geography_usable &
   x$demolition_comparison_ready & x$eviction_count_observed & x$amenity_retrospective_usable & complete
 eq(x$primary_cluster_eligible,gates);stopifnot(!anyNA(gates),sum(gates)==manifest$eligible_cells)
 paired<-readRDS("output/part2/matrix/part2_eligibility_by_hex.rds")
 stopifnot(all(paired$hex_id[paired$common_comparison_ready] %in% x$hex_id[gates]),
   all(x$all_required_components_available[gates]))
-cat("Independent current measurement audit passed:",sum(gates),"eligible cells; current-only source support, all seven recipes, raw events, canonical promotion and source hashes verified.\n")
+cat("Independent current measurement audit passed:",sum(gates),"eligible cells; current-only source support, all eight recipes, raw events, canonical promotion and source hashes verified.\n")

@@ -5,6 +5,13 @@ short running record, not a copy of every model run. Current methods describe
 what the code does; decision records explain why; current audit reports give
 the results and validation. Git records code changes.
 
+## 2026-11-20 — Publish eight clusters on the expanded grid
+
+The April baseline separates structure-condition and property-abatement CODE
+folders and includes City-initiated cases regardless of 311 linkage. The map
+displays all 8,031 cells with standard controls and gives both case counts in
+classified-cell popups. [Baseline decision](docs/decisions/0022-code-folder-baseline.md).
+
 ## 2026-11-19 — Add the Dog’s Head annexation
 
 - Extend the fixed study footprint to the four tracts Austin annexed on

@@ -193,7 +193,7 @@ profile_vars <- c(
   "demographic_vulnerability_index",
   "demolition_pressure_index",
   "eviction_pressure_index",
-  "sr_311_pressure_index",
+  "structure_condition", "property_abatement",
   "ownership_pressure_index",
   "amenity_change_index"
 )
@@ -286,7 +286,7 @@ profile_input_labels <- c(
   demographic_vulnerability_index = "Demographic vulnerability",
   demolition_pressure_index = "Demolition pressure",
   eviction_pressure_index = "Eviction pressure",
-  sr_311_pressure_index = "311 pressure",
+  structure_condition = "Structure condition", property_abatement = "Property abatement",
   ownership_pressure_index = "Corporate ownership pressure",
   amenity_change_index = "Amenity pressure"
 )
@@ -305,7 +305,8 @@ missing_cluster_input_names <- apply(profile_matrix, 1, function(values) {
 })
 
 map_data <- hex_features %>%
-  select(hex_id, residential_units, primary_exclusion, all_of(profile_vars)) %>%
+  select(hex_id, residential_units, primary_exclusion, structure_condition_recent,
+         property_abatement_recent, all_of(profile_vars)) %>%
   mutate(
     missing_cluster_input_count = missing_cluster_input_count,
     missing_cluster_input_names = missing_cluster_input_names
@@ -407,19 +408,6 @@ analysis_cutoff_label <- paste0(
 
 print_progress("Creating static cluster map...")
 
-dogs_head <- st_read(project_path("config", "geography", "dogs_head.geojson"), quiet = TRUE) %>%
-  st_transform(3083) %>% st_make_valid() %>% summarise() %>% st_transform(4326)
-dogs_head_label <- "Dog’s Head development"
-cell_centers <- st_point_on_surface(st_transform(st_geometry(map_data), 3083))
-dogs_cells <- lengths(st_covered_by(cell_centers, st_transform(dogs_head, 3083))) > 0L
-dogs_units <- sum(map_data$residential_units[dogs_cells])
-dogs_housing_note <- if (is.finite(dogs_units)) {
-  paste0("The ", analysis_cutoff_label, " inventory records ",
-    format(dogs_units, big.mark = ","), " mapped homes across the ", sum(dogs_cells),
-    " cells centered in the development. ")
-} else {
-  paste0("The ", analysis_cutoff_label, " housing inventory has incomplete coverage here. ")
-}
 p_static <- ggplot() +
   geom_sf(
     data = unclassified_map_data,
@@ -452,7 +440,6 @@ p_static <- ggplot() +
     linewidth = 0.21,
     alpha = 0.70
   ) +
-  geom_sf(data = dogs_head, fill = NA, color = "#352554", linewidth = 0.45) +
   scale_fill_manual(
     values = map_colors,
     breaks = map_levels,
@@ -464,7 +451,7 @@ p_static <- ggplot() +
     title = "Baseline Displacement Pressure Typology",
     subtitle = paste0(
       "Analysis cutoff: ", analysis_cutoff_label,
-      " | selected seven-domain k = ",
+      " | selected eight-indicator k = ",
       selected_k, " solution | ",
       format(nrow(classified_map_data), big.mark = ","), " of ",
       format(nrow(map_data), big.mark = ","), " hexes classified | ",
@@ -479,7 +466,6 @@ p_static <- ggplot() +
       "Gray outlined hexes remain visible but have no cluster membership: light gray = fewer than ",
       minimum_residential_units,
       " promoted residential units; dark gray = outside scope or incomplete evidence.\n",
-      "Purple outline: Dog’s Head annexation, effective June 1, 2026. ",
       "Orientation overlay: ", orientation_reference$tiger_year,
       " U.S. Census Bureau TIGER/Line."
     )
@@ -574,7 +560,10 @@ interactive_data <- map_data %>%
         round(demographic_vulnerability_index, 1), "<br>",
         "Demolition pressure: ", round(demolition_pressure_index, 1), "<br>",
         "Eviction pressure: ", round(eviction_pressure_index, 1), "<br>",
-        "311 pressure: ", round(sr_311_pressure_index, 1), "<br>",
+        "Structure-condition score (0–100): ", round(structure_condition, 1),
+        " (", structure_condition_recent, " recent CODE folders)<br>",
+        "Property-abatement score (0–100): ", round(property_abatement, 1),
+        " (", property_abatement_recent, " recent CODE folders)<br>",
         "Corporate ownership pressure: ",
         round(ownership_pressure_index, 1), "<br>",
         "Amenity pressure: ", round(amenity_change_index, 1),
@@ -588,7 +577,6 @@ interactive_map <- leaflet(
 ) %>%
   addMapPane("orientation_water", zIndex = 410) %>%
   addMapPane("orientation_roads", zIndex = 420) %>%
-  addMapPane("development_boundary", zIndex = 430) %>%
   add_carto_basemap(env_file = project_path(".Renviron"))
 
 for (status_index in seq_len(nrow(unclassified_statuses))) {
@@ -700,24 +688,13 @@ unclassified_legend_labels <- paste0(
 )
 
 interactive_map <- interactive_map %>%
-  addPolygons(data = dogs_head, group = dogs_head_label, fill = FALSE,
-    color = "#352554", weight = 2.5, opacity = 1, smoothFactor = 0.2,
-    label = dogs_head_label,
-    popup = HTML(paste0("<strong>Dog’s Head development</strong><br>",
-      "Austin annexed this area effective June 1, 2026. ",
-      dogs_housing_note, "Each cell needs at least ", minimum_residential_units,
-      " mapped homes to receive a cluster. ",
-      "The added area was in Austin’s extraterritorial jurisdiction during the historical ",
-      "baseline periods, so City demolition counts are unavailable there.<br>",
-      "<a href='https://www.austintexas.gov/financial-services/dogs-head-development'>City project page</a>")),
-    options = pathOptions(pane = "development_boundary")) %>%
   addLayersControl(
     overlayGroups = c(
       cluster_layer_names,
       unclassified_statuses$interactive_label[
         unclassified_statuses$map_hexes > 0L
       ],
-      "Orientation reference", dogs_head_label
+      "Orientation reference"
     ),
     options = layersControlOptions(collapsed = TRUE)
   ) %>%
@@ -747,28 +724,16 @@ interactive_map <- interactive_map %>%
         "<span style='font-size:11px'>Analysis as of ",
         analysis_cutoff_label, ". Areas are grouped into ", selected_k,
         " clusters with similar measured conditions. Concern levels summarize",
-        " those conditions; they are not probabilities of displacement.<br>",
+        " those conditions. The two CODE indicators include resident and City-initiated cases.<br>",
         format(nrow(classified_map_data), big.mark = ","), " of ",
         format(nrow(map_data), big.mark = ","),
         " hexagons have an assigned cluster. Other hexagons remain visible",
-        " with an explanation.</span><br>",
-        "<button type='button' class='ews-dogs-head-zoom'>Zoom to Dog’s Head</button></div>"
+        " with an explanation.</span></div>"
       )
     ),
     position = "topright"
   )
 
-bounds <- st_bbox(dogs_head)
-interactive_map <- htmlwidgets::onRender(interactive_map,
-  "function(el, x, bounds) {
-    var map = this;
-    var button = el.querySelector('.ews-dogs-head-zoom');
-    button.onclick = function() {
-      map.fitBounds(bounds, {padding: [24, 24]});
-    };
-  }",
-  data = list(c(unname(bounds["ymin"]), unname(bounds["xmin"])),
-              c(unname(bounds["ymax"]), unname(bounds["xmax"]))))
 # Inline the search assets so both exported copies remain self-contained.
 search_asset_dir <- project_path("scripts", "part1", "webmap")
 interactive_map <- htmlwidgets::onRender(

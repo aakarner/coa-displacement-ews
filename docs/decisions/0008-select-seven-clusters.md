@@ -1,6 +1,6 @@
 # 0008: Select Seven Part 1 Clusters
 
-- **Status:** Provisional baseline
+- Superseded for the current Part 1 baseline by [decision 0022](0022-code-folder-baseline.md).
 - **Decision period:** August 1, 2026
 - **Recorded retrospectively:** August 3, 2026
 - **Supersedes:** Six-cluster in-progress presentation checkpoint

@@ -75,7 +75,7 @@ current_ownership_features <- function(panel, support, tax_year = 2025L, minimum
 
 current_measurement_eligibility <- function(x) {
   gates <- c("in_current_city_scope", "minimum_unit_support", "ownership_current_usable",
-    "sr_311_poc_coverage_usable", "demolition_comparison_ready", "eviction_count_observed",
+    "code_folder_geography_usable", "demolition_comparison_ready", "eviction_count_observed",
     "amenity_retrospective_usable", "all_required_components_available")
   stopifnot(all(gates %in% names(x)), all(vapply(x[gates], is.logical, logical(1))), !anyNA(x[gates]))
   x$primary_cluster_eligible <- rowSums(as.matrix(x[gates])) == length(gates)

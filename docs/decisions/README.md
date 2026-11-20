@@ -22,7 +22,7 @@ record established an exact date.
 | [0005](0005-part1-feature-architecture.md) | Give each Part 1 conceptual domain one equally standardized composite input | Accepted |
 | [0006](0006-rate-eligibility-threshold.md) | Require 20 promoted residential units for cluster eligibility and unit-rate measures | Provisional |
 | [0007](0007-rent-data-strategy.md) | Use ACS rent citywide and CoStar only where its coverage is observed | Accepted for Part 1 |
-| [0008](0008-select-seven-clusters.md) | Use seven clusters for the current Part 1 baseline | Provisional baseline |
+| [0008](0008-select-seven-clusters.md) | Use seven clusters for the August Part 1 baseline | Superseded by 0022 |
 | [0009](0009-fixed-baseline-updates.md) | Assign later vintages to frozen Part 1 definitions | Accepted architecture |
 | [0010](0010-city-land-use-validation.md) | Exclude unsupported modeled units on exclusively nonresidential City land | Accepted |
 | [0011](0011-neighborhood-reporting-areas.md) | Use City Neighborhood Reporting Areas for neighborhood cluster summaries | Accepted |
@@ -36,6 +36,7 @@ record established an exact date.
 | [0019](0019-reviewed-boundary-property-references.md) | Use explicit in-parcel references for Caliza and Nexus at the fixed grid boundary | Accepted |
 | [0020](0020-full-purpose-h3-grid.md) | Expand full-purpose H3 coverage with permanent cell IDs | Accepted |
 | [0021](0021-dogs-head-study-boundary.md) | Extend the fixed study area to the Dog’s Head annexation | Accepted |
+| [0022](0022-code-folder-baseline.md) | Use two City CODE folder indicators in the eight-cluster current baseline | Accepted |
 
 ## What Qualifies
 

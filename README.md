@@ -16,7 +16,7 @@ March 2026 City of Austin proposed methods report:
 
 Major design changes are recorded in the [analytical changelog](CHANGELOG.md).
 The [current measurement contract](docs/methods/current-measurement.md) governs
-the harmonized Part 1/Part 2 recipes. Part 3 ML work is currently paused.
+the current Part 1 indicator recipes. Part 3 ML work is currently paused.
 
 The study uses **8,031 H3 resolution-9 cells**. The grid covers Austin’s
 April 29, 2026 full-purpose boundary and the Dog’s Head annexation effective
@@ -25,9 +25,8 @@ and geometries. **6,283 cells** have their projected point-on-surface inside
 the study boundary. The current analysis classifies **2,693 cells**, and
 **2,515 cells** qualify for the 2025–2026 comparison. None of the 88 cells
 centered in Dog’s Head meet the 20-home threshold in the April inventory.
-The public map includes a **Zoom to Dog’s Head** button
-and a switchable development outline. [Public cluster map](https://aakarner.github.io/coa-displacement-ews/)
-and [study boundary definition](docs/decisions/0021-dogs-head-study-boundary.md).
+These cells appear with the standard housing-unit exclusion on the public map.
+[Public cluster map](https://aakarner.github.io/coa-displacement-ews/) · [Study boundary definition](docs/decisions/0021-dogs-head-study-boundary.md).
 
 ## Three-County Study Area
 
@@ -136,7 +135,7 @@ scripts/
   exploratory/                Non-pipeline research
 
 config/
-  311_smoke_signal_types.csv  Exact 311 descriptions used in Part 1
+  311_code_complaint_categories.csv  City CODE folder categories
   feature_dictionary.csv      Feature domains, roles, and missingness rules
   forecast_outcomes.csv       Part 3 displacement-proxy outcomes
   eviction_sources.csv        Court files and declared source periods
@@ -152,13 +151,13 @@ figures/                      Static and interactive outputs
 
 ## Current Analytical State
 
-The selected Part 1 solution is the seven-cluster amenity-augmented typology.
+The selected Part 1 solution is the eight-cluster typology with equally weighted indicators, including separate structure-condition and property-abatement measures.
 `output/part1/baseline_cluster_model.rds` freezes:
 
 - the analysis vintage and H3 resolution;
 - the exact feature schema;
 - baseline means and standard deviations;
-- the seven centroids;
+- the eight centroids;
 - substantive cluster labels;
 - baseline distance and boundary thresholds.
 
@@ -169,14 +168,10 @@ and runtime manifest preserve reproducibility. Future feature vintages will use
 the same assignment function.
 
 Run-specific coverage, diagnostics, and the assignment checksum are generated
-in `output/part1/baseline_cluster_summary.csv`. The rationale for the current
-seven-cluster choice is retained in
-[`docs/decisions/0008-select-seven-clusters.md`](docs/decisions/0008-select-seven-clusters.md),
-with the corrected 2,675-cell fit documented in the
-[residential/property geography audit](docs/audits/residential-property-repair-2026-10.md).
-The August spatial-holdout findings describe the superseded specification,
-not validation of this refit. The current baseline remains provisional pending
-partner review and now includes covered Williamson JP1/JP2 eviction evidence.
+in `output/part1/baseline_cluster_summary.csv`. The [eight-cluster baseline decision](docs/decisions/0022-code-folder-baseline.md)
+records the CODE case definition and the two distinct enforcement profiles.
+The public map displays the April 1, 2026 baseline. The archived paired
+comparison has its own feature specification and reference scales.
 
 Part 3 does not yet train a model. The initial pilot now has validated annual
 eviction and residential-demolition panels plus four forward labels: each
@@ -204,7 +199,7 @@ source roles are:
 | Evictions | Travis County JP1-JP5 and Williamson County JP1-JP2 filing extracts support current/historical indices and annual/forward-label outputs | Parts 1 and 2 use covered filings; Part 3 uses precinct- and year-specific coverage. Current Williamson JP3 and Hays gaps remain explicit throughout |
 | Demolitions | Austin issued construction permits are filtered to residential demolitions and paired with effective-dated City jurisdiction baselines and actions to build the annual outcome panel | Part 1 displacement proxy and Part 3 pilot outcome; inside the fixed current-full study geography, a historical period is covered only while FULL, LTD, or 2MILE source coverage is resolved continuously, so partial-year jurisdiction changes do not create annual zeroes |
 | Land value | Hays, Travis, and Williamson appraisal histories | Part 1 sensitivity input; growth is deferred from the Part 3 pilot |
-| 311 requests | Austin 311 code-enforcement intake requests selected by exact versioned descriptions | Part 1 smoke signal; general 311 activity is excluded |
+| CODE cases | City folder export with investigator, department and public reports | Separate Part 1 structure-condition and property-abatement indicators, one event per folder |
 | Corporate ownership and property sales | County appraisal corporate-ownership classifications plus available deed and sales histories | Current corporate ownership is a Part 1 input; corporate-ownership change and transaction measures are sensitivity inputs |
 | Amenity change | Texas Comptroller openings, with mixed-beverage and Austin inspection corroboration | Part 1 input in the selected amenity-augmented specification |
 
