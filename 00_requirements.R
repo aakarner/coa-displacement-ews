@@ -48,7 +48,7 @@ EWS_PACKAGE_GROUPS <- list(
     "tidygeocoder", "arcgisgeocode", "arcgisutils"
   ),
   census_and_api = c("tidycensus", "httr", "httr2", "jsonlite"),
-  clustering = c("cluster", "factoextra", "dbscan", "Rtsne"),
+  clustering = c("cluster", "factoextra", "dbscan", "Rtsne", "igraph", "Matrix"),
   modeling = c(
     "caret", "randomForest", "xgboost", "glmnet", "blockCV", "mgcv"
   ),
@@ -57,7 +57,7 @@ EWS_PACKAGE_GROUPS <- list(
     "gridExtra", "htmlwidgets", "ggthemes", "classInt", "ggspatial", "rosm"
   ),
   pipeline = c("targets"),
-  utilities = c("here", "tictoc", "digest")
+  utilities = c("here", "tictoc", "digest", "xml2")
 )
 
 EWS_REQUIRED_PACKAGES <- unique(unlist(EWS_PACKAGE_GROUPS, use.names = FALSE))

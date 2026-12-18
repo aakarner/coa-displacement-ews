@@ -59,6 +59,15 @@ eq(x$ownership_observed_parcels,observed_parcels)
 own_values <- list(pct_corporate_units=100*corp_units/observed_units,
   corporate_owned_units_per_km2=corp_units/x$area_km2,
   pct_financialized_owner_parcels=100*fin_parcels/observed_parcels)
+members <- readRDS("data/raw_parcels/ownership_research/landlord_mapper/sector_members_2025_archived_filings.rds")
+m <- match(p$parcel_id,members$parcel_id)
+for(cutoff in c(50,100)){
+  included <- known & members$sector[m] %in% "presumed_private" & members$sector_portfolio_units[m]>=cutoff
+  total <- sum_by_hex(ifelse(included %in% TRUE,p$residential_units,0))
+  share <- 100*total/observed_units; share[!coverage] <- NA_real_
+  eq(x[[paste0("pct_private_portfolio_",cutoff,"_units")]],share)
+  if(cutoff==50) eq(x$ownership_pressure_index,share)
+}
 for(n in names(own_values)){z<-own_values[[n]];z[!coverage]<-NA_real_;eq(x[[n]],z)}
 
 for(spec in list(c("311/311","sr_311_smoke_signal_latest_12mo","sr_311_smoke_signal_previous_12mo","sr_311_smoke_signal_latest_12mo_rate_change_per_100_units"),
@@ -80,11 +89,11 @@ specs <- list(rent_pressure_citywide_index=c("acs_rent_current_real","acs_rent_g
   demographic_vulnerability_index=c("median_income_real","pct_renter","poverty_rate","pct_rent_burden_30plus","pct_college"),
   demolition_pressure_index=c("demo_recent_density","demo_trend_positive","demo_total_recent_density"),
   eviction_pressure_index=c("eviction_latest_12mo_per_100_units","eviction_latest_12mo_rate_change_per_100_units"),
-  ownership_pressure_index=names(own_values))
+  ownership_pressure_index="pct_private_portfolio_50_units")
 for(index in names(specs)){
   columns<-specs[[index]]
   scores<-sapply(columns,function(n){z<-x[[n]];if(n %in% c("median_income_real","pct_college"))z<- -z
-    normalize(z,grepl("rate_change_per_100_units$",n))})
+    if(n=="pct_private_portfolio_50_units") z else normalize(z,grepl("rate_change_per_100_units$",n))})
   eq(x[[index]],rowMeans(scores));eq(x[[paste0(index,"_terms_available")]],rowSums(is.finite(scores)))
 }
 amenity_scores<-sapply(c("cafe","full_service_restaurant","drinking_place"),function(g)

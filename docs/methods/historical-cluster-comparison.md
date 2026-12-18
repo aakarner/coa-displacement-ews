@@ -3,7 +3,7 @@
 ## Two different questions
 
 This proof of concept compares April 1, 2025 with April 1, 2026 using the
-same commonly covered cells and seven complete, fixed-recipe indices. The
+same commonly covered cells and eight complete, fixed-recipe indices. The
 current sample count is reported in the regenerated analysis audit. It answers
 two distinct questions:
 
@@ -32,7 +32,7 @@ standardized index = (index − 2025 mean) / 2025 sample standard deviation
 ```
 
 Every hex receives equal weight in clustering. Residential units describe the
-amount of housing in each group but are not clustering weights. All seven
+amount of housing in each group but are not clustering weights. All eight
 indices are equally standardized. Even the separate 2026 refit retains the
 2025 scaling: only the centers move, not the relative weighting of inputs.
 
@@ -42,17 +42,14 @@ The result describes a covered subset of Austin, not the entire city.
 
 ## Model fitting and labels
 
-The proof of concept retains **k=7**, consistent with the selected Part 1
-specification, without claiming that seven is newly optimized for this sample.
+The proof of concept retains **k=8**, consistent with the selected Part 1
+specification, without claiming that eight is newly optimized for this sample.
 At each date, the script runs 20 independently seeded Lloyd k-means fits, each
 with 100 starts and a 500-iteration limit, and retains the smallest within-cluster
 sum of squared distances. Tied best runs select the first seed deterministically.
 The complete seed list, fits and optimization checks are saved.
 
-Labels **C1–C7 are neutral identifiers**, not an ordering of risk, severity or
-expected displacement. The old Part 1 names and colors are not imported.
-Profiles in original 0–100 units and standardized units support subsequent
-substantive review; technical clustering alone does not validate a label.
+C1 through C8 identify the April 2025 groups. Names and qualitative concern tiers are assigned after reviewing the 2025 profiles. The maps use consistent colors for corresponding profiles in Parts 1 and 2. The two parts have independently estimated centers and different eligible samples.
 
 The later refit initially has arbitrary labels. An exact one-to-one matching
 maximizes shared-cell overlap with the **coeval fixed-2026 assignments**.
@@ -64,7 +61,7 @@ best agreement under relabeling, not a separate validation statistic.
 
 Later observations are assigned to their nearest 2025 center in Euclidean
 standardized-feature space. The baseline must reproduce its own training
-assignments exactly. The outputs retain all 7,950 audit cells; excluded cells
+assignments exactly. The outputs retain all 8,031 audit cells; excluded cells
 have missing assignments and their original exclusion reason.
 
 The primary transition table compares baseline 2025 with fixed 2026. A separate
@@ -118,16 +115,18 @@ miss, but 20 coarse-block replicates do not exhaust geographic uncertainty.
 The corrected measurement contract requires every component at both dates;
 no included cell changes its effective index definition or weights. Eviction
 pressure no longer uses expanding-history recent share or percentage change.
-Selected 311 also uses signed rate differences instead of percentage changes.
+Each complaint stream counts distinct City CODE folders across all reporters using its own rate, density and signed rate difference.
 Rent retains level, growth and acceleration through the reliable full-series
 BG/tract hierarchy, with geographic level fixed across both snapshots.
 
+The demolition index uses estimated existing dwellings authorized for demolition. The paired assignment table gives recent and preceding 24-month permit counts and estimated dwellings for each cutoff.
+
 Sparse relative scores require particular care. Cluster profiles include the
 share of cells with positive observed recent mapped filings, demolition permits,
-selected requests, and exposure to nearby amenity openings. A high composite
+CODE folder openings, and exposure to nearby amenity openings. A high composite
 does not imply that every member has the named event. Amenity catchments overlap:
 summing per-hex amenity counts counts **hex–event exposure links**, not unique
-openings. Eviction, demolition and selected-311 counts have disjoint assigned
+openings. Eviction, demolition, structure-condition and property-abatement counts have disjoint assigned
 hex locations in this common sample, subject to their documented source limits.
 
 Neither changes in clusters nor improved statistical stability establish that
@@ -145,6 +144,7 @@ With the verified paired data present, run from the repository root:
 
 ```sh
 Rscript tests/test_part2_clusters.R
+python3 -B scripts/audits/eviction_repeat_windows.py --reporting
 Rscript scripts/part2/analyze_cluster_comparison.R
 Rscript tests/test_part2_cluster_outputs.R
 Rscript scripts/part2/visualize_cluster_comparison.R

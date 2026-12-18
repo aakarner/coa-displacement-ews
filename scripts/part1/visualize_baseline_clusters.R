@@ -42,6 +42,7 @@ print_header("PART 1 - VISUALIZE BASELINE CLUSTERS")
 OUTPUT_DIR <- project_path("output")
 FIGURES_DIR <- project_path("figures")
 SITE_DIR <- project_path("site")
+COSTAR_PREVIEW <- Sys.getenv("EWS_COSTAR_CONTEXT_PREVIEW", "")
 LABEL_FILE <- project_path("config", "amenity_cluster_labels.csv")
 
 required_files <- c(
@@ -197,7 +198,7 @@ profile_vars <- c(
   "ownership_pressure_index",
   "amenity_change_index"
 )
-required_map_vars <- c("residential_units", profile_vars)
+required_map_vars <- c("residential_units", "demo_latest_24mo", "demo_units_latest_24mo", "pct_private_portfolio_100_units", "pct_corporate_units", profile_vars)
 missing_map_vars <- setdiff(required_map_vars, names(hex_features))
 if (length(missing_map_vars) > 0) {
   stop(
@@ -287,7 +288,7 @@ profile_input_labels <- c(
   demolition_pressure_index = "Demolition pressure",
   eviction_pressure_index = "Eviction pressure",
   structure_condition = "Structure condition", property_abatement = "Property abatement",
-  ownership_pressure_index = "Corporate ownership pressure",
+  ownership_pressure_index = "Large private portfolios (50+ units)",
   amenity_change_index = "Amenity pressure"
 )
 profile_matrix <- hex_features %>%
@@ -306,7 +307,7 @@ missing_cluster_input_names <- apply(profile_matrix, 1, function(values) {
 
 map_data <- hex_features %>%
   select(hex_id, residential_units, primary_exclusion, structure_condition_recent,
-         property_abatement_recent, all_of(profile_vars)) %>%
+         property_abatement_recent, demo_latest_24mo, demo_units_latest_24mo, pct_private_portfolio_100_units, pct_corporate_units, all_of(profile_vars)) %>%
   mutate(
     missing_cluster_input_count = missing_cluster_input_count,
     missing_cluster_input_names = missing_cluster_input_names
@@ -482,7 +483,7 @@ p_static <- ggplot() +
   )
 
 static_path <- file.path(FIGURES_DIR, "03e_amenity_clusters_tentative.png")
-ggsave(
+if (!nzchar(COSTAR_PREVIEW)) ggsave(
   static_path,
   p_static,
   width = 12,
@@ -559,18 +560,31 @@ interactive_data <- map_data %>%
         "Demographic vulnerability: ",
         round(demographic_vulnerability_index, 1), "<br>",
         "Demolition pressure: ", round(demolition_pressure_index, 1), "<br>",
+        "Latest 24 months: ", demo_latest_24mo, if_else(demo_latest_24mo == 1, " permit", " permits"),
+        " covering an estimated ", round(demo_units_latest_24mo, 1),
+        if_else(demo_units_latest_24mo == 1, " dwelling<br>", " dwellings<br>"),
         "Eviction pressure: ", round(eviction_pressure_index, 1), "<br>",
         "Structure-condition score (0–100): ", round(structure_condition, 1),
-        " (", structure_condition_recent, " recent CODE folders)<br>",
+        " (", structure_condition_recent, " recent CODE folders)", "<br>",
         "Property-abatement score (0–100): ", round(property_abatement, 1),
-        " (", property_abatement_recent, " recent CODE folders)<br>",
-        "Corporate ownership pressure: ",
-        round(ownership_pressure_index, 1), "<br>",
+        " (", property_abatement_recent, " recent CODE folders)", "<br>",
+        "Homes in private portfolios of 50+ units: ",
+        round(ownership_pressure_index, 1), "%<br>",
+        "Homes in private portfolios of 100+ units: ", round(pct_private_portfolio_100_units, 1), "%<br>",
+        "Corporate share of homes: ", round(pct_corporate_units, 1), "%<br>",
         "Amenity pressure: ", round(amenity_change_index, 1),
         "</div>"
       )
     )
   )
+
+costar_context <- NULL
+if (nzchar(COSTAR_PREVIEW)) {
+  source(project_path("R", "costar_context_map.R"))
+  costar_attachment <- costar_attach_context(interactive_data, COSTAR_PREVIEW)
+  interactive_data <- costar_attachment$data
+  costar_context <- costar_attachment$context
+}
 
 interactive_map <- leaflet(
   options = leafletOptions(preferCanvas = TRUE, minZoom = 8)
@@ -597,6 +611,7 @@ for (status_index in seq_len(nrow(unclassified_statuses))) {
       dashArray = "3 2",
       smoothFactor = 0.4,
       popup = ~popup_html,
+      popupOptions = popupOptions(maxHeight = if (nzchar(COSTAR_PREVIEW)) 430 else NULL),
       highlightOptions = highlightOptions(
         weight = 2,
         color = "#222222",
@@ -624,6 +639,7 @@ for (cluster_id in configured_clusters) {
       opacity = 0.68,
       smoothFactor = 0.4,
       popup = ~popup_html,
+      popupOptions = popupOptions(maxHeight = if (nzchar(COSTAR_PREVIEW)) 430 else NULL),
       highlightOptions = highlightOptions(
         weight = 2,
         color = "#222222",
@@ -687,8 +703,12 @@ unclassified_legend_labels <- paste0(
   " hexagons shown without an assigned cluster</span>"
 )
 
+if (nzchar(COSTAR_PREVIEW)) {
+  interactive_map <- costar_add_map_layers(interactive_map, interactive_data, costar_context)
+}
 interactive_map <- interactive_map %>%
   addLayersControl(
+    baseGroups = if (nzchar(COSTAR_PREVIEW)) c("Cluster colors", "CoStar inventory coverage", "CoStar asking-rent change") else character(),
     overlayGroups = c(
       cluster_layer_names,
       unclassified_statuses$interactive_label[
@@ -706,7 +726,7 @@ interactive_map <- interactive_map %>%
       HTML
     ),
     title = HTML(paste0(
-      "Displacement pressure clusters<br>",
+      "<span id='ews-cluster-legend-title'>Displacement pressure clusters</span><br>",
       "<span style='font-size:11px'>Ordered from low to very high concern</span>"
     )),
     opacity = 0.9
@@ -724,7 +744,7 @@ interactive_map <- interactive_map %>%
         "<span style='font-size:11px'>Analysis as of ",
         analysis_cutoff_label, ". Areas are grouped into ", selected_k,
         " clusters with similar measured conditions. Concern levels summarize",
-        " those conditions. The two CODE indicators include resident and City-initiated cases.<br>",
+        " those conditions; they are not probabilities of displacement.<br>",
         format(nrow(classified_map_data), big.mark = ","), " of ",
         format(nrow(map_data), big.mark = ","),
         " hexagons have an assigned cluster. Other hexagons remain visible",
@@ -754,8 +774,8 @@ interactive_path <- file.path(
   FIGURES_DIR,
   "03e_amenity_clusters_interactive.html"
 )
-site_path <- file.path(SITE_DIR, "index.html")
-dir.create(SITE_DIR, recursive = TRUE, showWarnings = FALSE)
+site_path <- if (nzchar(COSTAR_PREVIEW)) file.path(COSTAR_PREVIEW, "context_map.html") else file.path(SITE_DIR, "index.html")
+dir.create(dirname(site_path), recursive = TRUE, showWarnings = FALSE)
 saveWidget(
   interactive_map,
   file = site_path,
@@ -768,11 +788,10 @@ if (dir.exists(site_dependency_dir)) {
 }
 site_html <- readLines(site_path, warn = FALSE)
 writeLines(sub("[[:blank:]]+$", "", site_html), site_path, useBytes = TRUE)
-if (!file.copy(site_path, interactive_path, overwrite = TRUE)) {
+if (!nzchar(COSTAR_PREVIEW) && !file.copy(site_path, interactive_path, overwrite = TRUE)) {
   stop("Could not copy the published map to the figures directory.", call. = FALSE)
 }
 
-cat("\nStatic map: ", static_path, "\n", sep = "")
-cat("Interactive map: ", interactive_path, "\n", sep = "")
-cat("Published site map: ", site_path, "\n", sep = "")
+if (!nzchar(COSTAR_PREVIEW)) cat("\nStatic map: ", static_path, "\nInteractive map: ", interactive_path, "\n", sep = "")
+cat(if (nzchar(COSTAR_PREVIEW)) "Internal context map: " else "Published site map: ", site_path, "\n", sep = "")
 cat("Part 1 cluster visualization complete.\n")

@@ -14,9 +14,12 @@ domains$sr311$sr_311_in_current_city_scope <- rep(c(rep(TRUE, 5), FALSE), 2)
 domains$demolitions$hex_center_inside_current_austin_full <- domains$sr311$sr_311_in_current_city_scope
 domains$evictions$eviction_inside_current_city <- domains$sr311$sr_311_in_current_city_scope
 domains$sr311$sr_311_boundary_straddling_hex <- FALSE
-domains$sr311$sr_311_poc_coverage_usable <- TRUE
+domains$sr311$code_folder_geography_usable <- TRUE
+domains$sr311$sr_311_poc_coverage_usable <- FALSE
+for (field in part2_demolition_context_fields()) domains$demolitions[[field]] <- seq_len(12)
 domains$demolitions$demolition_comparison_ready <- TRUE
 domains$evictions$eviction_count_observed <- TRUE
+for(field in c("pct_private_portfolio_50_units","pct_private_portfolio_100_units","pct_corporate_units","pct_private_corporate_units")) domains$ownership[[field]] <- 20
 domains$ownership$ownership_comparison_ready <- TRUE
 domains$ownership$ownership_comparison_ready[9] <- FALSE
 domains$amenities$amenity_retrospective_usable <- TRUE

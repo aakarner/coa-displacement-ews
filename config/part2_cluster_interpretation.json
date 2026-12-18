@@ -1,59 +1,82 @@
 {
   "schema_version": 1,
   "measurement_version": "part2-fixed-components-v2",
-  "baseline_centers_sha256": "84e429d112e7ff19205f24de35d0e4a84534455c2258cbe7c5dc1755ad6dd012",
-  "review_date": "2026-11-19",
+  "baseline_centers_sha256": "e43391a76cb3ff51cae23ecd9665feeabcfc21dc37d2c07cc8d3b6af926aa5ca",
+  "review_date": "2026-12-18",
   "eligibility_rule": "rolling_scored_24_months_v2",
-  "rationale": "Checked all seven 2025 profiles and raw event rates after adding Dog’s Head to the fixed geography for both periods. Every eviction-profile cell has recent filings, averaging 11.7 per 100 units. Every demolition-profile cell has a recent residential permit. Concern categories summarize the measured conditions in each profile.",
+  "rationale": "The ownership smoke signal is the share of observed homes in presumed-private portfolios with at least 50 estimated units. Profile names and concern tiers follow the refitted centroids and their distinguishing indicators. The combined model preserves each profile’s distinguishing signal on the expanded grid.",
   "clusters": [
     {
-      "cluster": "C3",
-      "profile": "Selected 311 activity and vulnerability",
-      "concern": "Moderate",
-      "concern_rank": 2,
-      "rationale": "Strong selected-request activity and above-average vulnerability, without the distinctive acute filing or demolition concentration of the corresponding event profiles."
-    },
-    {
-      "cluster": "C4",
-      "profile": "Eviction filing concentration",
-      "concern": "Very high",
-      "concern_rank": 4,
-      "rationale": "Every baseline member has a recent mapped filing. The mean rate is 11.7 per 100 units, compared with at most 2.4 in other profiles. The filing rate change is strongly positive and vulnerability is elevated."
-    },
-    {
       "cluster": "C1",
-      "profile": "Nearby amenity activity",
-      "concern": "Moderate",
-      "concern_rank": 2,
-      "rationale": "Strong nearby opening exposure with some ownership concentration; amenity change is a contextual smoke signal, not direct evidence of displacement."
-    },
-    {
-      "cluster": "C5",
-      "profile": "Lower measured pressure",
+      "profile": "Higher and rising rents, lower vulnerability",
+      "short_label": "Higher rents",
+      "map_color": "#377EB8",
       "concern": "Low",
       "concern_rank": 1,
-      "rationale": "Below-average measured pressure across the six signal indices; vulnerability remains present and is not uniformly low."
-    },
-    {
-      "cluster": "C7",
-      "profile": "Demolition concentration",
-      "concern": "High",
-      "concern_rank": 3,
-      "rationale": "Every baseline member has a mapped recent residential demolition permit; the demolition index is the dominant defining feature. Permits are proxies, not confirmed displacement."
-    },
-    {
-      "cluster": "C6",
-      "profile": "Corporate ownership concentration and vulnerability",
-      "concern": "Moderate",
-      "concern_rank": 2,
-      "rationale": "Strong ownership concentration and vulnerability; recent mean eviction rate remains far below the eviction-concentrated profile."
+      "rationale": "The highest rent index coincides with the lowest average demographic vulnerability."
     },
     {
       "cluster": "C2",
-      "profile": "Higher and rising rents, lower vulnerability",
+      "profile": "Eviction filing concentration",
+      "short_label": "Eviction filings",
+      "map_color": "#CB181D",
+      "concern": "Very high",
+      "concern_rank": 4,
+      "rationale": "Mapped filing rates average about 11.4 per 100 units versus at most 4.5 in other groups, with elevated demographic vulnerability."
+    },
+    {
+      "cluster": "C3",
+      "profile": "Large private portfolios and vulnerability",
+      "short_label": "Large private portfolios",
+      "map_color": "#E6550D",
+      "concern": "Moderate",
+      "concern_rank": 2,
+      "rationale": "The share of homes in private portfolios with at least 50 estimated units averages 1.95 standard deviations above the 2025 hex mean, alongside elevated vulnerability."
+    },
+    {
+      "cluster": "C4",
+      "profile": "Property abatement complaints",
+      "short_label": "Property abatement",
+      "map_color": "#AB820D",
+      "concern": "Moderate",
+      "concern_rank": 2,
+      "rationale": "The property-abatement index averages 2.64 standard deviations above the 2025 mean."
+    },
+    {
+      "cluster": "C5",
+      "profile": "Nearby amenity activity",
+      "short_label": "Amenity activity",
+      "map_color": "#FDAE6B",
+      "concern": "Moderate",
+      "concern_rank": 2,
+      "rationale": "The nearby amenity change index averages 2.82 standard deviations above the 2025 mean."
+    },
+    {
+      "cluster": "C6",
+      "profile": "Lower measured pressure",
+      "short_label": "Lower pressure",
+      "map_color": "#4DAF4A",
       "concern": "Low",
       "concern_rank": 1,
-      "rationale": "Higher real rents and positive rent growth combine with the lowest vulnerability and generally low acute-event and ownership signals; high rents alone are not treated as high displacement concern."
+      "rationale": "All seven pressure indicators are below the 2025 mean."
+    },
+    {
+      "cluster": "C7",
+      "profile": "Structure-condition complaints and vulnerability",
+      "short_label": "Structure condition",
+      "map_color": "#984EA3",
+      "concern": "Moderate",
+      "concern_rank": 2,
+      "rationale": "Structure-condition activity averages 3.67 standard deviations above the 2025 mean, alongside elevated demographic vulnerability."
+    },
+    {
+      "cluster": "C8",
+      "profile": "Demolition concentration",
+      "short_label": "Dwelling demolition",
+      "map_color": "#FB6A4A",
+      "concern": "High",
+      "concern_rank": 3,
+      "rationale": "The dwelling demolition index averages 2.97 standard deviations above the paired sample mean."
     }
   ]
 }

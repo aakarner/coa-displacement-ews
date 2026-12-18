@@ -143,7 +143,7 @@ part2_cluster_fit_thresholds <- function(assignments, labels) {
     margin_threshold = as.numeric(stats::quantile(margin, .10, type = 7, names = FALSE)), training_n = length(cluster))
 }
 
-part2_cluster_kmeans <- function(z, k = 7L, seed = 2025L, nstart = 100L, iter_max = 500L) {
+part2_cluster_kmeans <- function(z, k = 8L, seed = 2025L, nstart = 100L, iter_max = 500L) {
   z <- part2_cluster_matrix(z)
   labels <- part2_cluster_labels(k)
   integer_scalar <- function(x, minimum) is.numeric(x) && length(x) == 1L &&
@@ -212,15 +212,25 @@ part2_cluster_permutations <- function(values) {
   }))
 }
 
-part2_cluster_align <- function(reference, candidate, k = 7L) {
+cached_cluster_permutations <- local({
+  cache <- list()
+  function(k) {
+    key <- as.character(k)
+    if (is.null(cache[[key]])) cache[[key]] <<- part2_cluster_permutations(seq_len(k))
+    cache[[key]]
+  }
+})
+
+part2_cluster_align <- function(reference, candidate, k = 8L) {
   labels <- part2_cluster_labels(k)
   if (k > 8L) stop("Exact permutation alignment is restricted to at most eight clusters.")
   reference <- part2_cluster_validate_labels(reference, labels, "reference partition")
   candidate <- part2_cluster_validate_labels(candidate, labels, "candidate partition")
   if (length(reference) != length(candidate)) stop("Alignment requires the same ordered shared hexes.")
   overlap <- table(reference = factor(reference, levels = labels), candidate = factor(candidate, levels = labels))
-  permutations <- part2_cluster_permutations(seq_len(k))
-  matches <- apply(permutations, 1, function(permutation) sum(overlap[cbind(permutation, seq_len(k))]))
+  permutations <- cached_cluster_permutations(k)
+  matches <- integer(nrow(permutations))
+  for (i in seq_len(k)) matches <- matches + overlap[,i][permutations[,i]]
   best <- which(matches == max(matches))
   # Permutations are enumerated lexicographically in candidate-label order.
   permutation <- permutations[best[1], ]
@@ -231,7 +241,7 @@ part2_cluster_align <- function(reference, candidate, k = 7L) {
     tie_break_policy = "lexicographically_smallest_candidate_to_reference_label_permutation")
 }
 
-part2_cluster_transitions <- function(from, to, k = 7L) {
+part2_cluster_transitions <- function(from, to, k = 8L) {
   labels <- part2_cluster_labels(k)
   from <- part2_cluster_validate_labels(from, labels, "origin labels", allow_empty = TRUE)
   to <- part2_cluster_validate_labels(to, labels, "destination labels", allow_empty = TRUE)
@@ -248,7 +258,7 @@ part2_cluster_transitions <- function(from, to, k = 7L) {
   result
 }
 
-part2_cluster_profiles <- function(data, assignments, features, k = 7L) {
+part2_cluster_profiles <- function(data, assignments, features, k = 8L) {
   labels <- part2_cluster_labels(k)
   assignments <- part2_cluster_validate_labels(assignments, labels, "profile assignments")
   x <- part2_cluster_feature_matrix(data, features)

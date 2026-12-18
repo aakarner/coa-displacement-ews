@@ -20,7 +20,7 @@ without editing code:
 export EWS_ANALYSIS_AS_OF_DATE="2026-04-01"
 export EWS_ACS_CURRENT_YEAR="2024"
 export EWS_APPRAISAL_CURRENT_YEAR="2025"
-export EWS_AMENITY_CLUSTER_K="7"
+export EWS_AMENITY_CLUSTER_K="8"
 export EWS_BASELINE_CLUSTER_SPECIFICATION="amenity_augmented"
 ```
 
@@ -302,3 +302,98 @@ certified-only/source-agreement sensitivity tables, including the
 2024-certified-only variant isolating the latest supplement. See the
 [`historical ownership method`](methods/historical-ownership.md) and
 [`updated run audit`](audits/williamson-2024-ownership-integration-2026-09.md) before clustering.
+
+## Consolidated baseline
+
+To verify a checkout against the December 18, 2026 public release, run the
+following command from the repository root. It checks the map alone and
+requires no source data.
+
+```sh
+echo 'a75078cb0ed6150781e9834f0b0beef43fc9341a68eb2eced1f849e02e88dd5a  site/index.html' | shasum -a 256 -c -
+```
+
+### Rebuild the analysis
+
+Work from the repository root with the reviewed local parcel and court inputs,
+the cached geocoder results, the City CODE export, the approved unit ledger,
+the sibling `landlord-mapper` repository and both years of appraisal inputs.
+Keep the original observation dates. Leave adoption of existing targets and
+geocoder network flags unset. Keep the authenticated basemap setting local.
+
+Before a first run, restore the [source and review bundles](../data/README.md)
+and the [portfolio input cache](../scripts/reviews/landlord_portfolios/README.md).
+The public repository excludes individual court, owner and household records
+and licensed extracts. Restore and verify the [six reviewed local files](../data/README.md#reviewed-inputs-for-the-december-2026-release),
+including the full December address registry. A fresh checkout contains
+only the earlier public address rules. A missing file or a failed checksum
+means the inputs differ from the published run.
+
+```sh
+shasum -a 256 -c docs/audits/consolidated-inputs.sha256
+```
+
+For a routine rebuild with the reviewed configuration, run the full pipeline.
+Run the output checks in the checkout that produced the artifacts. Some
+historical manifests record absolute source paths. Moving cached outputs
+between checkouts can invalidate those checks even when file contents match.
+
+```sh
+Rscript run_analysis.R
+Rscript scripts/part2/visualize_low_to_high_concern.R
+Rscript tests/test_grid_expansion.R
+Rscript tests/test_dogs_head_scope.R
+Rscript tests/test_current_measurement_outputs.R
+Rscript tests/test_current_cluster_outputs.R
+Rscript tests/test_part2_feature_matrix_outputs.R
+Rscript tests/test_part2_cluster_outputs.R
+Rscript tests/test_part2_concern_outputs.R
+Rscript tests/test_public_cluster_map.R
+```
+
+After a change to sources, scope or indicators, build the two fits first.
+
+```sh
+Rscript run_analysis.R part1_cluster_analysis paired_cluster_comparison part3_forecast_readiness
+```
+
+Inspect the eight centers for each fit. Match each profile to the feature that
+distinguishes it, check the underlying event counts, and inspect paired rates.
+The integer cluster identifiers can change between fits. Review the centroid
+CSV, labels, descriptions, concern levels and both interpretation files under
+`config/` together. Changes to the center or label digests require a new review.
+Then run the full pipeline and tests above. Refresh the separate internal
+CoStar overlay with its own target store when maintained in the workspace.
+
+The [public map](https://aakarner.github.io/coa-displacement-ews/) is the
+committed `site/index.html`. A push to main that changes `site/` triggers
+the Pages workflow. Check the regenerated map before publishing changes.
+The public repository and site both exclude private inputs, geocoding caches
+and the internal overlay.
+
+### Reproduce the version comparison
+
+This optional historical audit requires the two archived workspaces. It is
+separate from a routine baseline rebuild. Use the consolidated run in the
+project root and two snapshots under ignored `tmp/consolidation/`. Restore
+the pre-integration `output/`, `site/` and `config/part2_cluster_interpretation.json`
+under `local/` from the internal archive.
+Export commit `d251d14` to `public/` with its own `.here` marker and local
+input caches. Point the sibling LandlordMapper dependency to the same reviewed
+files. Use the project R library and local basemap environment in each copy.
+The older code reuses existing 2025 scoring bounds. Initialize the replay with the archived corporate and permit scales before rebuilding. The current portfolio and dwelling files use different definitions. Use the same archived 311 bounds. Preserve the reference tables separately from regenerated plots.
+
+```sh
+ref=output/north_bluff_rebuild_20261008/before/output/part2
+cp "$ref/ownership_index/ownership_scaling.rds" tmp/consolidation/public/output/part2/ownership_index/
+cp "$ref/demolitions/2025-04-01/demolition_scaling.rds" tmp/consolidation/public/output/part2/demolitions/2025-04-01/
+git show d251d14:figures/part2/part2_cluster_transition_plot_data.csv > tmp/consolidation/published_transitions.csv
+cp tmp/consolidation/local/config/part2_cluster_interpretation.json tmp/consolidation/local_paired_profiles.json
+(cd tmp/consolidation/public && Rscript run_analysis.R paired_cluster_concern paired_cluster_maps current_measurement part3_forecast_readiness)
+Rscript scripts/audits/consolidation.R
+python3 scripts/audits/consolidation_report.py
+```
+
+The audit verifies the published assignments and rounded indicator values
+against the map and the historical transitions against the committed counts.
+The report and aggregate tables are written under `output/consolidation/`.

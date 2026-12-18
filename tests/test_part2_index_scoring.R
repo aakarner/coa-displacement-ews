@@ -4,12 +4,19 @@ source("R/utils.R")
 expect_error <- function(expr) stopifnot(inherits(tryCatch({force(expr); NULL}, error = identity), "error"))
 eq <- function(x, y) stopifnot(isTRUE(all.equal(x, y, tolerance = 1e-12)))
 specification <- list(
-  ownership_pressure_index = c("pct_corporate_units", "corporate_owned_units_per_km2",
-    "pct_financialized_owner_parcels"),
   eviction_pressure_index = c("eviction_latest_12mo_per_100_units",
     "eviction_latest_12mo_rate_change_per_100_units"))
 earlier_date <- as.Date("2025-04-01")
 later_date <- as.Date("2026-04-01")
+
+portfolio_term <- part2_index_components("ownership_pressure_index")
+stopifnot(identical(portfolio_term, "pct_private_portfolio_50_units"))
+pct <- data.frame(pct_private_portfolio_50_units=c(NA, 0, 12.5, 50, 100))
+ref <- part2_fit_index_scaling(pct,portfolio_term,"ownership_pressure_index",earlier_date)
+stopifnot(ref$bounds$lower_bound==0, ref$bounds$upper_bound==100, ref$bounds$scaling_method=="observed_percentage")
+eq(part2_apply_index_scaling(pct,ref)$features$ownership_pressure_index,pct[[portfolio_term]])
+invalid <- pct; invalid[2,portfolio_term] <- -1
+expect_error(part2_apply_index_scaling(invalid,ref))
 
 for (index in names(specification)) {
   components <- specification[[index]]; n <- length(components)

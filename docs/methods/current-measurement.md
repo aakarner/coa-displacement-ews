@@ -1,7 +1,8 @@
 # Current Part 1 measurement
 
 Part 1 reconstructs the April 1, 2026 snapshot on all eligible current cells.
-Part 1 uses current eligibility and separates the two CODE folder indicators. Source reconstructions currently live under
+It shares the corrected component formulas with Part 2, without importing the
+paired eligibility mask. Source reconstructions currently live under
 output/part2/ because that is where they were first assembled; their storage
 location does not impose a two-date requirement on Part 1.
 
@@ -21,12 +22,15 @@ location does not impose a two-date requirement on Part 1.
   poverty, rent burden and low educational attainment—from the 2024 ACS.
   Missing allocated counts are not zero. Income MOE is a diagnostic, not an
   additional eligibility screen in this specification.
-- **Ownership:** use 2025 evidence for corporate and financialized ownership
-  on jointly known parcels, not the intersection with 2024. Require at least
-  20 observed units and at least 95% coverage of both fixed units and parcels.
-  Shares use observed units/parcels; corporate-unit density uses whole-hex area.
-  Unknown parcels remain outside those numerators/denominators and coverage is
-  explicit. Part 2 restricts the observed parcel cohort to both years.
+- **Ownership.** The smoke signal is the percentage of observed homes held in
+  presumed-private portfolios with at least 50 estimated units across the fixed
+  Austin EWS footprint in Travis, Hays and Williamson. Calculate portfolio sizes
+  using the filing-enriched, sector-specific graph before applying the hex mask.
+  Use current-year jointly known parcels and require 20 observed homes and 95%
+  unit and parcel coverage. Part 2 uses parcels observed in both years. Retain
+  the raw percentage for clustering and report corporate share and the private
+  100-unit share on the same denominator. Public, partnership and unresolved
+  holdings contribute to the denominator when observed. [Ownership methods](../../scripts/reviews/landlord_portfolios/README.md)
 - **Evictions:** recent 12-month mapped filings per 100 fixed promoted units
   and recent-minus-previous rate change, each half the score. Retain the
   reviewed source and case-assignment rules; historical share and percentage change are
@@ -48,15 +52,9 @@ location does not impose a two-date requirement on Part 1.
   other cases sharing an address cannot inherit the correction. An unresolved
   apartment number can remain flagged when the combined case evidence supports
   one property. No source address or housing-unit count is changed by that review.
-- **CODE cases.** Count distinct City folders by opening date and City category.
-  Both structure-condition and property-abatement measures include every reporter
-  and request-link status. A folder's property point takes precedence. Missing
-  points can use a matched request location or a prior unambiguous full-address
-  match. The geographic support follows the current and historical City coverage.
-  Within each stream, average the recent rate per 100 homes, recent density per
-  square kilometer and signed rate change from the preceding year after scaling.
-- **Demolitions/amenities:** retain the corrected Part 2 definitions and exact
-  windows, requiring all terms/category scores.
+- **Structure condition and property abatement.** Score each City category using all mapped CODE folders opened in the window, including investigator and department reports. A service-request number is optional. Check current and historical geographic support independently of missing or ambiguous service requests. Prefer the City property point, then a matched request location or a unique full-address location already known on the opening date. Each index equally weights recent cases per 100 units, cases per square kilometer and the signed rate change from the prior window.
+- **Demolitions.** Each qualifying permit contributes its reviewed estimate of existing dwellings authorized for demolition. The score averages recent unit density, positive log change in units, and recent unit density on permits explicitly describing total demolition. The current assignment table and map report permits and estimated dwellings for the latest 24 months.
+- **Amenities.** Use the Part 2 windows and require all category scores.
 
 All eight indices require complete fixed recipes. Component clipping uses the
 same p1/p99 method as Part 2, but the current reference is estimated from
@@ -71,11 +69,11 @@ sample. Part 2 retains both component bounds and standardization from 2025.
 Require current FULL-purpose city-center membership, at least 20 fixed units,
 current ownership evidence, usable event coverage, retrospective amenity
 usability and every component of all eight indices. Do not require the cell
-to pass the 2025 snapshot. Keep all 8,031 audit cells and record each exclusion. The fixed study area includes the June 1, 2026 Dog’s Head annexation at both observation dates.
+to pass the 2025 snapshot. Keep all 8,031 audit cells and explicit exclusions.
 
 The dated event-domain reconstructions are reused as raw measures and rescored
 for the current reference. They are not downloaded or geocoded again. Hays and
-Williamson JP3 filing gaps, unlocatable CODE folders, uncertain
+Williamson JP3 filing gaps, unlocated CODE folders, uncertain
 amenity completeness and whole-hex boundary denominators remain limitations.
 The retrospective current snapshot is not a leakage-safe forecast backtest.
 

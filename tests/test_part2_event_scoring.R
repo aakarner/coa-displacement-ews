@@ -22,6 +22,35 @@ for (family in c("event", "index")) {
     stopifnot(all(result[[count_name]] == n), all(result[[paste0(index, "_components_required")]] == n),
       all(result[[paste0(index, "_components_complete")]]),
       all(result[[paste0(index, "_measurement_version")]] == "fixed_components_v2"))
+    if (index == "ownership_pressure_index") {
+      # A single observed percentage keeps its physical bounds, even on a
+      # constant subsample. It has no percentile or signed-change transform.
+      stopifnot(identical(components, "pct_private_portfolio_50_units"),
+        ref$bounds$lower_bound == 0, ref$bounds$upper_bound == 100,
+        identical(result[[index]], x[[components]]),
+        identical(result[[score_names]], x[[components]]))
+      later <- x
+      later$analysis_as_of_date <- as.Date("2026-04-01")
+      later[[components]] <- rep(c(0, 12.5, 100, NA_real_), 25L)
+      scored <- apply(later, ref)$features
+      stopifnot(identical(scored[[index]], later[[components]]),
+        identical(scored[[paste0(index, "_components_complete")]], !is.na(later[[components]])))
+      flat <- x
+      flat[[components]] <- 47.5
+      flat_ref <- fit(flat, components, index, as.Date("2025-04-01"))
+      stopifnot(all(apply(flat, flat_ref)$features[[index]] == 47.5))
+      for (invalid in c(-1, 101, Inf)) {
+        bad <- x
+        bad[[components]][1] <- invalid
+        expect_error(fit(bad, components, index, as.Date("2025-04-01")))
+        expect_error(apply(bad, ref))
+      }
+      bad_ref <- ref
+      bad_ref$bounds$upper_bound <- 99
+      expect_error(apply(x, bad_ref))
+      expect_error(fit(later, components, index, as.Date("2025-04-01")))
+      next
+    }
     for (component in components) {
       expected <- if (!component %in% signed) normalize_robust_to_100(x[[component]]) else {
         bound <- as.numeric(quantile(abs(x[[component]]), .99, type = 7))

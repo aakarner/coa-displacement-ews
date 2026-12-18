@@ -2,7 +2,7 @@
 # unchanged. Reviewed bounds are retained for unchanged measurement components.
 part2_index_components <- function(index_name) {
   specification <- list(
-    ownership_pressure_index = c("pct_corporate_units", "corporate_owned_units_per_km2", "pct_financialized_owner_parcels"),
+    ownership_pressure_index = "pct_private_portfolio_50_units",
     eviction_pressure_index = c("eviction_latest_12mo_per_100_units", "eviction_latest_12mo_rate_change_per_100_units"))
   if (length(index_name) != 1L || is.na(index_name) || !index_name %in% names(specification)) {
     stop("Unknown Part 2 event index.", call. = FALSE)
@@ -56,7 +56,10 @@ part2_fit_index_scaling <- function(features, components, index_name, reference_
     is_signed <- component %in% signed
     preserved <- !is_signed && !is.null(preserved_scaling)
     available <- sum(!is.na(x))
-    if (preserved) {
+    if (index_name == "ownership_pressure_index") {
+      q <- c(0, 100)
+      if (any(x < -1e-8 | x > 100 + 1e-8, na.rm = TRUE)) stop("Invalid private portfolio percentage.")
+    } else if (preserved) {
       b <- preserved_scaling$bounds[match(component, preserved_scaling$bounds$component), ]
       q <- c(b$lower_bound, b$upper_bound)
       available <- b$reference_available_hexes
@@ -68,7 +71,7 @@ part2_fit_index_scaling <- function(features, components, index_name, reference_
     }
     data.frame(component = component, lower_bound = q[1], upper_bound = q[2],
       reference_available_hexes = available, degenerate_range = q[1] == q[2],
-      scaling_method = if (is_signed) "symmetric_abs_change_q99" else "baseline_percentile_01_99",
+      scaling_method = if (index_name == "ownership_pressure_index") "observed_percentage" else if (is_signed) "symmetric_abs_change_q99" else "baseline_percentile_01_99",
       bounds_preserved = preserved, neutral_score = if (is_signed) 50 else NA_real_,
       equal_weight = 1 / length(components))
   }))
@@ -105,7 +108,7 @@ part2_apply_index_scaling <- function(features, scaling) {
       anyNA(bounds$degenerate_range) ||
       any(bounds$degenerate_range != (bounds$lower_bound == bounds$upper_bound)) ||
       any(!is.finite(bounds$equal_weight)) || any(bounds$equal_weight != 1 / length(scaling$components)) ||
-      anyNA(bounds$scaling_method) || any(bounds$scaling_method != ifelse(bounds$component %in% signed,
+      anyNA(bounds$scaling_method) || any(bounds$scaling_method != if (scaling$index_name == "ownership_pressure_index") "observed_percentage" else ifelse(bounds$component %in% signed,
         "symmetric_abs_change_q99", "baseline_percentile_01_99")) ||
       any(bounds$lower_bound[bounds$component %in% signed] != -bounds$upper_bound[bounds$component %in% signed]) ||
       any(!bounds$neutral_score[bounds$component %in% signed] %in% 50)) {
@@ -116,7 +119,10 @@ part2_apply_index_scaling <- function(features, scaling) {
   qa <- lapply(scaling$components, function(component) {
     b <- bounds[match(component, bounds$component), ]
     x <- inputs[[component]]
-    score <- if (b$degenerate_range) ifelse(is.na(x), NA_real_, if (component %in% signed) 50 else 0) else
+    if (scaling$index_name == "ownership_pressure_index" &&
+        (b$lower_bound != 0 || b$upper_bound != 100 || any(x < -1e-8 | x > 100 + 1e-8, na.rm = TRUE)))
+      stop("Invalid private portfolio percentage or bounds.")
+    score <- if (scaling$index_name == "ownership_pressure_index") x else if (b$degenerate_range) ifelse(is.na(x), NA_real_, if (component %in% signed) 50 else 0) else
       100 * (pmin(pmax(x, b$lower_bound), b$upper_bound) - b$lower_bound) /
       (b$upper_bound - b$lower_bound)
     # Avoid tiny excursions beyond endpoints from floating-point arithmetic.

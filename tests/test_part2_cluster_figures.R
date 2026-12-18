@@ -12,7 +12,7 @@ stopifnot(manifest$schema_version == 2L, manifest$status == "paired_cluster_stat
   manifest$fixed_city_center_cells == sum(eligible$in_current_city_scope),
   manifest$excluded_city_center_cells == sum(eligible$in_current_city_scope & !eligible$common_comparison_ready),
   manifest$sample_cells + manifest$excluded_city_center_cells == manifest$fixed_city_center_cells,
-  identical(manifest$cluster_labels, paste0("C", 1:7)), identical(manifest$labels_are_risk_ranks, FALSE),
+  identical(manifest$cluster_labels, paste0("C", 1:8)), identical(manifest$labels_are_risk_ranks, FALSE),
   isTRUE(manifest$analysis_inputs_unchanged), isTRUE(manifest$prior_failed_part2_figures_overwritten))
 for (kind in c("inputs", "outputs")) {
   files <- manifest[[kind]]
@@ -21,12 +21,12 @@ for (kind in c("inputs", "outputs")) {
   stopifnot(identical(unname(current), files$sha256))
 }
 palette <- read_csv(file.path(root, "part2_cluster_palette.csv"), show_col_types = FALSE)
-stopifnot(identical(palette$cluster, paste0("C", 1:7)),
-  identical(palette$color, c("#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9", "#332288")),
+stopifnot(identical(palette$cluster, paste0("C", 1:8)),
+  identical(palette$color, jsonlite::fromJSON("config/part2_cluster_interpretation.json")$clusters$map_color),
   all(palette$meaning == "neutral cluster identity; not ordered risk"))
 transitions <- read_csv(file.path(root, "part2_cluster_transition_plot_data.csv"), show_col_types = FALSE)
 x <- assignments[assignments$common_comparison_ready, ]
-stopifnot(nrow(transitions) == 49L, sum(transitions$hexes) == nrow(x),
+stopifnot(nrow(transitions) == 64L, sum(transitions$hexes) == nrow(x),
   !anyDuplicated(transitions[c("cluster_2025", "cluster_2026_fixed")]))
 for (i in seq_len(nrow(transitions))) {
   from <- x$cluster_2025 == transitions$cluster_2025[i]

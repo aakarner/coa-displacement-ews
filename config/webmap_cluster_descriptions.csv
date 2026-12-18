@@ -1,9 +1,9 @@
 cluster,display_cluster,tentative_name,description
-3,1,Lower Measured Pressure,Pressure indicators are below the eligible-city average. Residents can still face displacement.
-8,2,Higher Rents / Lower Vulnerability,Higher rents coincide with the lowest average measured demographic vulnerability.
-1,3,Nearby Amenity Activity,"Recent openings of nearby cafés, restaurants and drinking places distinguish this group."
-6,4,Corporate Ownership + Vulnerability,"Corporate ownership is concentrated here, alongside elevated demographic vulnerability."
-2,5,Property Abatement Cases,"Property-abatement cases are concentrated here. The index includes complaints and City-initiated cases about property upkeep, such as weeds or accumulated debris."
-4,6,Structure-Condition Cases + Vulnerability,"Structure-condition cases are concentrated here alongside the highest average demographic vulnerability. The index includes complaints and City-initiated cases, including folders flagged by the City as related to the Repeat Offender Program."
-5,7,Demolition-Permit Concentration,Residential demolition permitting distinguishes this group. A permit records authorization for work.
-7,8,Eviction-Filing Concentration,Recent eviction filings are concentrated here alongside elevated demographic vulnerability. Filings record the start of a court process.
+6,1,Lower Measured Pressure,Pressure indicators are below the eligible-city average. Residents can still face displacement.
+2,2,Higher Rents / Lower Vulnerability,Higher rents coincide with the lowest average measured demographic vulnerability.
+8,3,Nearby Amenity Activity,"Recent openings of nearby cafés, restaurants and drinking places distinguish this group."
+4,4,Large Private Portfolios + Vulnerability,"A large share of homes belongs to private portfolios with at least 50 estimated units, alongside elevated demographic vulnerability."
+7,5,Property Abatement Complaints,"Property-abatement cases are concentrated here. The index includes complaints and City-initiated cases about property upkeep, such as weeds or accumulated debris."
+1,6,Structure-Condition Complaints + Vulnerability,"Structure-condition cases are concentrated here alongside the highest average demographic vulnerability. The index includes complaints and City-initiated cases, including folders flagged by the City as related to the Repeat Offender Program."
+5,7,Dwelling Demolition Concentration,"These areas have high demolition pressure based on the estimated number of homes covered by issued permits, including multifamily projects."
+3,8,Eviction-Filing Concentration,Recent eviction filings are concentrated here alongside elevated demographic vulnerability. Filings record the start of a court process.

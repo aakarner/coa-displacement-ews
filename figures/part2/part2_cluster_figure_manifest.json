@@ -2,11 +2,11 @@
   "schema_version": 2,
   "status": "paired_cluster_static_figures_complete",
   "measurement_version": "part2-fixed-components-v2",
-  "created_at_utc": "2026-11-19T14:52:48Z",
+  "created_at_utc": "2026-12-18T16:25:41Z",
   "sample_cells": 2515,
   "fixed_city_center_cells": 6283,
   "excluded_city_center_cells": 3768,
-  "cluster_labels": ["C1", "C2", "C3", "C4", "C5", "C6", "C7"],
+  "cluster_labels": ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8"],
   "labels_are_risk_ranks": false,
   "alignment": "maximize shared-cell overlap with coeval fixed-2026 assignments, not feature-risk order",
   "maps": "same full-hex geometry, City-center background, extent, sample, and categorical palette across all three panels",
@@ -33,84 +33,96 @@
   ],
   "inputs": [
     {
+      "path": "config/part2_cluster_interpretation.json",
+      "size": 3325,
+      "modified": "2026-12-18T10:16:08.630915-0600",
+      "sha256": "84af9e2d2fe3208194c2461048994c1c83a00b4f700c59f83df13ccb0c003d2d"
+    },
+    {
       "path": "output/hex_grid.rds",
       "size": 652170,
-      "modified": "2026-11-19T07:59:37.153694-0600",
+      "modified": "2026-12-18T09:08:48.551085-0600",
       "sha256": "b66ddc0a5bdba3acaa830750b7fa10675a964c17c318f9a4fbd362fc49b4b5e6"
     },
     {
       "path": "output/part2/clusters/part2_cluster_assignments.rds",
-      "size": 293589,
-      "modified": "2026-11-19T08:52:19.333956-0600",
-      "sha256": "254c67b46a42bb49bd6c862344b633edc5b1048a51bd0c5220e38dfd5d80df6f"
+      "size": 429552,
+      "modified": "2026-12-18T10:25:12.469234-0600",
+      "sha256": "92e0253f0388659f1b288dab29857e95331b7126cf05eef0747e2d357c1ccc46"
+    },
+    {
+      "path": "output/part2/clusters/part2_cluster_models.rds",
+      "size": 476860,
+      "modified": "2026-12-18T10:24:26.302309-0600",
+      "sha256": "c89a2c6f24c4261ca35fe0948931ede294d3c1766721966590cfd22c73275d98"
     },
     {
       "path": "output/part2/clusters/part2_cluster_profiles_long.csv",
-      "size": 15348,
-      "modified": "2026-11-19T08:51:34.238322-0600",
-      "sha256": "6db80dbf01b57b576b73250603325eb7505f0607b90f694b04122ecb91ee9419"
+      "size": 19812,
+      "modified": "2026-12-18T10:24:26.640131-0600",
+      "sha256": "4a798b4641b498cf036af0a67458267503d48f09908a883f1cbbcd308cf6d5b8"
     },
     {
       "path": "output/part2/clusters/part2_cluster_run_manifest.json",
-      "size": 14574,
-      "modified": "2026-11-19T08:52:38.153594-0600",
-      "sha256": "5b2c431a2d51f9fb5fb03eddec7e1f64f0542254a77d88e101c39230a4ffb20c"
+      "size": 15315,
+      "modified": "2026-12-18T10:25:36.039365-0600",
+      "sha256": "a102ecb252b95d35c86e8f009ad65db535469ed1fb39cf792ab00684dd2fb17e"
     },
     {
       "path": "output/part2/matrix/part2_eligibility_by_hex.rds",
-      "size": 117737,
-      "modified": "2026-11-19T08:50:45.632095-0600",
-      "sha256": "638040b148f1a5269f69aa0e157715cef1f4a90bdfd6d8a96adee49f684afea0"
+      "size": 119280,
+      "modified": "2026-12-18T10:23:26.484473-0600",
+      "sha256": "47ac16c2c834fe2386aba639695e553b991cbe09b09aa6aa51ae75974d297217"
     },
     {
       "path": "output/part2/matrix/part2_features_paired.rds",
-      "size": 499404,
-      "modified": "2026-11-19T08:50:45.578936-0600",
-      "sha256": "49720ce57951b789f9bda36942d99894063b0ca72ee1f52a2950aac4824e7da9"
+      "size": 611700,
+      "modified": "2026-12-18T10:23:26.418255-0600",
+      "sha256": "c334465983001479d34d7d86f792c4c15d1eb5c1606fa40414a0aca687608839"
     },
     {
       "path": "R/pipeline.R",
       "size": 3122,
-      "modified": "2026-11-19T07:57:35.786214-0600",
+      "modified": "2026-09-04T13:12:07.030004-0500",
       "sha256": "b44bbf50008e0d92c012f79503c79ed615c868980cc8af7c3799892f791c2902"
     },
     {
       "path": "scripts/part2/visualize_cluster_comparison.R",
-      "size": 15749,
-      "modified": "2026-11-19T08:04:24.657023-0600",
-      "sha256": "087f18878873ad3ceb021df2da38bec47a543093a2d78557f6cea27414f13fe4"
+      "size": 16388,
+      "modified": "2026-12-18T09:06:55.433715-0600",
+      "sha256": "f54e710fbdc0afa7b2c906fa16b368c2df1fea556b5923f5a418037e96c6cdd9"
     }
   ],
   "outputs": [
     {
       "path": "figures/part2/part2_cluster_comparison_maps.png",
-      "size": 1790580,
-      "modified": "2026-11-19T08:52:48.499109-0600",
-      "sha256": "3ea8cf7e41f652bcc565bb5ec1e81fd55b8ce1229766dd89fd819f3d5ec4167b"
+      "size": 1838348,
+      "modified": "2026-12-18T10:25:40.844789-0600",
+      "sha256": "2ffba9d73dd0616d1a18b3af9ff108d673db099fed0ad056cd059a0e708fc7e8"
     },
     {
       "path": "figures/part2/part2_cluster_palette.csv",
-      "size": 400,
-      "modified": "2026-11-19T08:52:48.968028-0600",
-      "sha256": "95255c13ec47a07f14486c7a3803bbf0268d2b8ce0af05330eefff3d3eed8552"
+      "size": 734,
+      "modified": "2026-12-18T10:25:41.478740-0600",
+      "sha256": "e0715c74089bc3a89575a08bad9ec99907a82d94f814376d410d3a7f00cb1c55"
     },
     {
       "path": "figures/part2/part2_cluster_profile_heatmap.png",
-      "size": 373437,
-      "modified": "2026-11-19T08:52:48.965911-0600",
-      "sha256": "ffac2e0c2ad9757071be11781a1bb38a09fdcbc0212d7678f7cb890cbe352237"
+      "size": 436172,
+      "modified": "2026-12-18T10:25:41.476181-0600",
+      "sha256": "78331eebfbc7febd47c78c4568b495b38dcf26f4ed1c61e2e9c0c9abd5482652"
     },
     {
       "path": "figures/part2/part2_cluster_transition_heatmap.png",
-      "size": 224935,
-      "modified": "2026-11-19T08:52:48.745178-0600",
-      "sha256": "c767a416124adc01fc2c1f78fb699945e5a8cf98f8825a467ff23102ee336807"
+      "size": 284941,
+      "modified": "2026-12-18T10:25:41.170038-0600",
+      "sha256": "2f0e148b0a496d605a3b29c79ba60ff3098c532921e9262b3740bd01dc5ba756"
     },
     {
       "path": "figures/part2/part2_cluster_transition_plot_data.csv",
-      "size": 1663,
-      "modified": "2026-11-19T08:52:48.970227-0600",
-      "sha256": "7890844e361d29a20f4ea9246d3c0866a6bfe6de2d7b8898cd1d11f5ae0f2eb8"
+      "size": 2147,
+      "modified": "2026-12-18T10:25:41.481691-0600",
+      "sha256": "72ff4df86cfb9233836f26a1bbb8a5144bd98e1a7a7d5e70f33a39c8f5b021d5"
     }
   ],
   "runtime": {

@@ -5,12 +5,10 @@ suppressPackageStartupMessages({library(dplyr); library(readr); library(sf)})
 source("R/pipeline.R")
 source("R/part2_ownership_index.R")
 source("R/part2_index_scoring.R")
+source("R/private_portfolio_ownership.R")
 
 source_root <- "output/part2/ownership"
 output_root <- "output/part2/ownership_index"
-# Load before any overwrite; v1 and v2 both preserve unchanged baseline bounds.
-preserved_scaling_path <- file.path(output_root, "ownership_scaling.rds")
-preserved_scaling <- if (file.exists(preserved_scaling_path)) readRDS(preserved_scaling_path) else NULL
 manifest_path <- file.path(source_root, "ownership_snapshot_manifest.json")
 if (!file.exists(manifest_path)) stop("Build ownership snapshots before the index.")
 expected_manifest_sha256 <- digest::digest(file = manifest_path, algo = "sha256")
@@ -18,7 +16,7 @@ upstream <- jsonlite::read_json(manifest_path, simplifyVector = FALSE)
 specification <- upstream$specification
 tax_years <- c(2024L, 2025L)
 cutoffs <- as.Date(c("2025-04-01", "2026-04-01"))
-components <- part2_ownership_components()
+components <- part2_index_components("ownership_pressure_index")
 index_name <- "ownership_pressure_index"
 if (!identical(as.integer(unlist(specification$tax_years)), tax_years) ||
     !identical(as.Date(unlist(specification$analysis_cutoffs)), cutoffs) ||
@@ -52,6 +50,10 @@ if (!identical(as.integer(variant_summary$comparison_ready_hexes[variant_summary
 }
 panel <- part2_prepare_ownership_index(readRDS(common_path), readRDS(full_path), grid, variants,
   tax_years, cutoffs, specification$minimum_hex_units, specification$minimum_common_coverage)
+member_paths <- private_portfolio_member_paths(tax_years)
+parcel_path <- file.path(source_root, "parcel_ownership_snapshots.rds")
+shares <- private_portfolio_shares(readRDS(parcel_path), data.table::rbindlist(lapply(member_paths, readRDS)), TRUE)
+panel <- attach_private_portfolio_shares(panel, shares, panel$common_units, panel$ownership_comparison_ready)
 panel$ownership_unit_field <- specification$unit_field
 panel$ownership_promoted_unit_version <- upstream$promoted_unit_version
 panel$ownership_classifier_commit <- specification$upstream_commit
@@ -68,14 +70,14 @@ for (i in seq_along(cutoffs)) {
   rownames(features) <- NULL
   if (sum(features$ownership_comparison_ready) != expected_ready ||
       !identical(features$hex_id, grid$hex_id)) stop("The provisional ownership screen or canonical row order changed.")
-  if (is.null(scaling)) scaling <- part2_fit_index_scaling(features, components, index_name, cutoffs[[1]], preserved_scaling = preserved_scaling)
+  if (is.null(scaling)) scaling <- part2_fit_index_scaling(features, components, index_name, cutoffs[[1]])
   scored <- part2_apply_index_scaling(features, scaling)
   features <- scored$features
   features$ownership_scaling_reference_as_of_date <- cutoffs[[1]]
-  features$ownership_scaling_mode <- if (i == 1L && !is.null(preserved_scaling)) "preserved_earlier_bounds" else if (i == 1L) "fit_this_vintage" else "frozen_reference"
+  features$ownership_scaling_mode <- "observed_percentage"
   ready <- features$ownership_comparison_ready
   if (any(!is.finite(features[[index_name]][ready])) || any(!is.na(features[[index_name]][!ready])) ||
-      any(features$ownership_pressure_index_components_available != ifelse(ready, 3L, 0L))) {
+      any(features$ownership_pressure_index_components_available != as.integer(ready))) {
     stop("Ownership scores do not respect the complete common-support mask.")
   }
   saveRDS(features, file.path(date_root, "ownership_features_by_hex.rds"))
@@ -124,10 +126,9 @@ write_csv(bind_rows(summaries), file.path(output_root, "ownership_snapshot_summa
 write_csv(bind_rows(sensitivity_qa), file.path(output_root, "ownership_source_sensitivity_qa.csv"))
 write_csv(variant_summary, file.path(output_root, "ownership_source_variant_summary.csv"))
 write_csv(verification, file.path(output_root, "ownership_upstream_hash_verification.csv"))
-write_csv(data.frame(component = components, units = c("percent_0_to_100", "units_per_square_kilometer", "percent_0_to_100"),
-  numerator = c("known_corporate_units_in_common_cohort", "known_corporate_units_in_common_cohort", "known_financialized_parcels_in_common_cohort"),
-  denominator = c("common_cohort_validated_units", "canonical_full_hex_area_km2", "common_cohort_parcels"),
-  multiplier = c(100, 1, 100), equal_component_weight = rep(1 / 3, 3)), file.path(output_root, "ownership_component_dictionary.csv"))
+write_csv(data.frame(component = components, units = "percent_0_to_100", numerator = "private_portfolio_50_units",
+  denominator = "common_cohort_validated_units", multiplier = 100, equal_component_weight = 1),
+  file.path(output_root, "ownership_component_dictionary.csv"))
 
 # Recheck the entire old ownership directory, including its manifest, after all
 # writes; the old sources and outputs remain a read-only dependency of this stage.
@@ -135,8 +136,8 @@ preserved <- part2_ownership_verify_hashes(source_preservation)
 current_paths <- build_file_manifest(source_root, recursive = TRUE, require_all = TRUE)$path
 if (!setequal(current_paths, source_preservation$path)) stop("The source ownership directory file set changed.")
 write_csv(preserved, file.path(output_root, "ownership_source_directory_preservation.csv"))
-code_paths <- c("R/pipeline.R", "R/part2_ownership_index.R", "R/part2_index_scoring.R", "scripts/part2/build_ownership_index.R")
-manifest <- list(schema_version = 2L, status = "paired_ownership_index_complete_v2",
+code_paths <- c("R/pipeline.R", "R/part2_ownership_index.R", "R/private_portfolio_ownership.R", "R/part2_index_scoring.R", "scripts/part2/build_ownership_index.R")
+manifest <- list(schema_version = 3L, status = "paired_ownership_index_complete_v3",
   generated_at_utc = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
   cutoffs = as.character(cutoffs), tax_years = tax_years, source_variant = "main", retrospective = TRUE,
   source_manifest_sha256 = expected_manifest_sha256, source_specification = specification,
@@ -145,14 +146,14 @@ manifest <- list(schema_version = 2L, status = "paired_ownership_index_complete_
   support = "Same jointly known parcels, fixed coordinates and validated units; provisional 20-unit/95-percent coverage screen",
   coverage_caution = "Common-cohort coverage is evidence completeness, not representativeness; full-support unknown ownership is retained",
   cutoff_semantics = specification$semantics,
-  component_denominators = c("common cohort units", "full canonical hex area", "common cohort parcels"),
-  scoring = "Fixed equal thirds; reviewed earlier p1/p99 component bounds retained and frozen across dates; all three components required, unknown is never zero.",
+  component_denominators = "observed common cohort housing units",
+  scoring = "Observed percentage of homes in presumed-private portfolios of at least 50 estimated units, filing-enriched, fixed 0 to 100 scale.",
   measurement_version = "fixed_components_v2",
   component_missing_policy = "all_components_required_fixed_equal_weights",
   required_components = components, scaling_reference_as_of_date = as.character(cutoffs[[1]]),
-  no_cluster_or_ml_changes = TRUE, verified_pinned_upstream_files = nrow(verification),
+  verified_pinned_upstream_files = nrow(verification),
   preserved_source_directory_files = nrow(preserved),
-  inputs = build_file_manifest(c(manifest_path, common_path, full_path, "output/hex_grid.rds",
+  inputs = build_file_manifest(c(manifest_path, common_path, full_path, parcel_path, member_paths, "output/hex_grid.rds",
     file.path(source_root, variant_files), file.path(source_root, "ownership_source_variant_summary.csv"), code_paths),
     require_all = TRUE, hash_files = TRUE),
   pinned_upstream_files = pin_entries,

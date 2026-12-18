@@ -22,6 +22,7 @@ project_path <- function(...) {
 
 source(project_path("R", "utils.R"))
 source(project_path("R", "analysis_config.R"))
+source(project_path("R", "demolition_panel.R"))
 
 suppressPackageStartupMessages({
   library(sf)
@@ -260,43 +261,13 @@ build_current_stream_features <- function() {
     previous_demo_start <- latest_demo_start %m-%
       years(EWS_CONFIG$demolition_recent_years)
 
-    demolitions <- read_csv(
-      demolitions_file,
-      col_select = all_of(c(
-        "Permit Class Mapped", "Work Class", "Description", "Issued Date",
-        "Latitude", "Longitude"
-      )),
-      col_types = cols(
-        .default = col_character(),
-        Latitude = col_double(),
-        Longitude = col_double()
-      ),
-      show_col_types = FALSE
-    ) %>%
-      mutate(
-        issue_date_parsed = ymd(`Issued Date`),
-        issued_year = year(issue_date_parsed),
-        is_demolition_work_class = str_detect(
-          `Work Class`,
-          regex("^demolition$", ignore_case = TRUE)
-        ),
-        is_residential_demo = str_detect(
-          `Permit Class Mapped`,
-          regex("residential", ignore_case = TRUE)
-        ),
-        is_total_demolition = str_detect(
-          Description,
-          regex("total\\s+demo", ignore_case = TRUE)
-        )
-      ) %>%
-      filter(
-        !is.na(Latitude),
-        !is.na(Longitude),
-        !is.na(issue_date_parsed),
-        issue_date_parsed <= EWS_CONFIG$analysis_as_of_date,
-        is_demolition_work_class,
-        is_residential_demo
-      ) %>%
+    raw_permits <- read_csv(demolitions_file, col_types = cols(.default = col_character()))
+    demolitions <- prepare_residential_demolition_permits(raw_permits,
+      EWS_CONFIG$analysis_as_of_date, 1900:9999)$eligible %>%
+      filter(valid_coordinates) %>%
+      mutate(issue_date_parsed = issue_date, issued_year = outcome_year,
+        Longitude = longitude, Latitude = latitude,
+        is_total_demolition = str_detect(coalesce(Description, ""), regex("total\\s+demo", ignore_case = TRUE))) %>%
       st_as_sf(coords = c("Longitude", "Latitude"), crs = 4326, remove = FALSE) %>%
       st_transform(st_crs(hex_grid))
 

@@ -1,5 +1,10 @@
 # Hays JP4 canonical report update
 
+A follow-up review on October 22 screened 76 of the 80 unresolved cases
+outside the study area on the available address evidence. Four still require
+premises records. The counts below preserve the earlier October 7 snapshot.
+Case-level reviews remain local.
+
 Completed October 7, 2026. The September 29 report is the sole canonical JP4
 source, as requested. It replaces the August report in the extractor and all
 current inventory and screening outputs. The supplied JP5 report is unchanged.

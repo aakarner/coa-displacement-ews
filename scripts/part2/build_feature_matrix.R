@@ -3,6 +3,8 @@ source("R/grid_contract.R")
 suppressPackageStartupMessages({library(dplyr); library(readr); library(sf)})
 source("R/pipeline.R")
 source("R/part2_feature_matrix.R")
+source("R/part2_event_scoring.R")
+source("R/complaint_streams.R")
 root <- "output/part2/matrix"
 dir.create(root, recursive = TRUE, showWarnings = FALSE)
 sources <- data.frame(
@@ -11,7 +13,7 @@ sources <- data.frame(
   feature = c("acs", "amenity", "311", "demolition", "eviction", "ownership"),
   manifest = c("acs", "amenity", "311", "demolition", "eviction", "ownership_index"),
   expected_status = c("paired_acs_features_complete_v2", "paired_features_complete", "paired_311_features_complete_v2",
-    "paired_demolition_features_complete_v2", "paired_eviction_features_complete_v2", "paired_ownership_index_complete_v2"))
+    "paired_demolition_unit_features_complete_v3", "paired_eviction_features_complete_v2", "paired_ownership_index_complete_v3"))
 sources$feature_path <- file.path("output/part2", sources$directory, paste0(sources$feature, "_features_paired.rds"))
 sources$manifest_path <- file.path("output/part2", sources$directory, paste0(sources$manifest, "_run_manifest.json"))
 cat("Verifying all six source manifests and their pinned inputs/outputs...\n")
@@ -43,6 +45,10 @@ support$source_county <- counties$source_county[match(support$hex_id, counties$h
 stopifnot(all(c("acs_dollar_base_year", "acs_retrospective_reconstruction", "acs_current_year", "analysis_as_of_date") %in% names(domains$acs)),
   all(domains$acs$acs_dollar_base_year == 2024), all(domains$acs$acs_retrospective_reconstruction),
   all(domains$acs$acs_current_year == ifelse(domains$acs$analysis_as_of_date == as.Date("2025-04-01"), 2023, 2024)))
+split <- score_complaint_streams(domains$sr311,as.Date("2025-04-01"))
+domains$sr311 <- split$features
+saveRDS(split$scaling,file.path(root,"complaint_scaling.rds"))
+saveRDS(split$features[c("hex_id","analysis_as_of_date","structure_condition_recent","property_abatement_recent")],file.path(root,"complaint_counts.rds"))
 result <- part2_assemble_feature_matrix(domains, support)
 write_pair <- function(x, stem) {
   saveRDS(x, file.path(root, paste0(stem, ".rds")))
@@ -79,13 +85,13 @@ after <- build_file_manifest(protected_before$path, require_all = TRUE, hash_fil
 stopifnot(identical(protected_before$path, after$path), identical(protected_before$sha256, after$sha256))
 write_csv(after, file.path(root, "existing_outputs_preservation_after.csv"))
 preserved_count <- nrow(protected_before)
-manifest <- list(schema_version = 2L, status = "paired_seven_feature_matrix_complete_v2",
+manifest <- list(schema_version = 2L, status = "paired_eight_feature_matrix_complete_v2",
   processed_at_utc = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
   analysis_cutoffs = c("2025-04-01", "2026-04-01"), indices = indices,
   audit_hexes = nrow(support), paired_audit_rows = nrow(result$paired),
   common_eligible_hexes = sum(result$eligibility$common_comparison_ready),
   geography = "Fixed canonical integer-ID grid; fixed 2026-06-01 Austin FULL city-center mask; event points also inside current city",
-  eligibility = "Both dates: city-center; fixed promoted units>=20; ownership common units>=20 and >=95% unit/parcel coverage; usable 311, demolition and mapped-eviction source coverage; retrospective-usable amenities; all seven indices finite",
+  eligibility = "Both dates: city-center; fixed promoted units>=20; ownership common units>=20 and >=95% unit/parcel coverage; usable CODE geography, demolition and mapped-eviction source coverage; retrospective-usable amenities; all eight indices finite",
   measurement_version = "part2-fixed-components-v2",
   eviction_eligibility_rule = "rolling_scored_24_months_v2",
   partial_components = "All required terms at both dates; fixed equal weights, never average available terms. Amenity categories each require complete exposure inputs",
@@ -97,13 +103,13 @@ manifest <- list(schema_version = 2L, status = "paired_seven_feature_matrix_comp
     "Evictions represent reliably mapped filings; unlocated cases cannot establish full city match rates; absent courts remain unknown",
     "Rent uses the same reliability-qualified BG or tract level across six vintages; historical boundaries are not harmonized",
     "Signed event rate-change scores anchor no change at50; composites are relative measurements, not probabilities or literal no-risk-zero scores",
-    "311 is a coordinate-required selected-request universe; historical FULL geography is a POC screen, not independently verified service coverage",
+    "CODE counts unique City complaint folders. Unlocated folders cannot enter hex rates. Historical FULL geography is a coverage proxy.",
     "Amenity historical source completeness is not proven; retrospective usability is not exhaustive coverage",
     "Boundary-straddling cells retain full-hex areas and unit denominators; rates are not exact city-clipped rates",
     "Common sample is a covered subset, not a complete Austin census or leakage-safe predictive panel"),
   existing_outputs_preserved = preserved_count, source_files_unchanged = TRUE,
   preservation_scope = "Non-Part2 analytical outputs and figures; failed Part2 outputs replaced in place at user request",
-  inputs = build_file_manifest(unique(c(sources$feature_path, sources$manifest_path, "output/hex_grid.rds",
+  inputs = build_file_manifest(unique(c(sources$feature_path, sources$manifest_path, complaint_stream_inputs(), "R/part2_event_scoring.R", "output/hex_grid.rds",
     "output/corporate_ownership_by_hex.rds", "config/hex_county_assignment_2024.csv", "R/pipeline.R",
     "R/part2_feature_matrix.R", "scripts/part2/build_feature_matrix.R")), require_all = TRUE, hash_files = TRUE),
   outputs = build_file_manifest(list.files(root, recursive = TRUE, full.names = TRUE, pattern = "[.](rds|csv)$"),
@@ -111,4 +117,4 @@ manifest <- list(schema_version = 2L, status = "paired_seven_feature_matrix_comp
 jsonlite::write_json(manifest, file.path(root, "part2_matrix_run_manifest.json"), auto_unbox = TRUE, pretty = TRUE, na = "null")
 print(result$exclusion_summary)
 print(county_qa)
-cat("Paired seven-feature matrix complete:", manifest$common_eligible_hexes, "common cells; no clusters fit.\n")
+cat("Paired eight-feature matrix complete:", manifest$common_eligible_hexes, "common cells; no clusters fit.\n")

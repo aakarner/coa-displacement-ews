@@ -19,6 +19,10 @@ ownership changes, and remaining coverage limits. It distinguishes the original
 
 ## Current Methods
 
+- [December 2026 release](audits/consolidation.md) compares the current map with the November map and the interim analysis.
+- [Decision 0023](decisions/0023-consolidated-baseline.md) describes the adopted indicators, profiles and paired model.
+- [Public map](https://aakarner.github.io/coa-displacement-ews/) shows the April 2026 snapshot.
+
 These documents describe the intended analytical architecture and should change
 with the corresponding code and configuration:
 
@@ -39,12 +43,12 @@ with the corresponding code and configuration:
 - [`methods/historical-acs.md`](methods/historical-acs.md): paired ACS rent and
   vulnerability, common dollars, fixed allocation, uncertainty handling and
   frozen component scoring.
-- [`methods/historical-events.md`](methods/historical-events.md): paired 311
+- [`methods/historical-events.md`](methods/historical-events.md): paired CODE
   and demolition windows, fixed city footprint, historical coverage screens,
   missingness-aware counts and frozen indices.
 - [`methods/historical-feature-matrix.md`](methods/historical-feature-matrix.md):
   coverage-aware eviction reconstruction, ownership index assembly and the
-  common seven-feature sample; no cluster fitting or ML.
+  common eight-feature sample.
 - [`methods/historical-cluster-comparison.md`](methods/historical-cluster-comparison.md):
   the separate retrospective 2025 baseline, fixed-2026 assignments, aligned
   later refit and conditional random/spatial robustness checks.
@@ -59,6 +63,19 @@ and superseded choices.
 
 ## Audit Snapshots
 
+- [Reviewed inventories, October 23, 2026](audits/costar-inventory-repairs-2026-10.md) records the three corroborated campus totals.
+- [Private portfolio thresholds](audits/landlord-portfolios-2026-11.md) compares 50 units, 100 units and corporate share.
+- [Repeat filing sensitivity](audits/eviction-repeat-clusters-2026-12.md) explains the effect of separating filings.
+- [Demolition permit selection](audits/demolition-selection-2026-11.md) covers multifamily and linked trade permits.
+
+- [North Bluff production rebuild, October 8, 2026](audits/north-bluff-production-rebuild-2026-10.md):
+  current map correction, paired ownership exclusion, before/after conservation,
+  and all 51 test scripts passing.
+
+- [North Bluff Estates / cell 6894, October 2026](audits/north-bluff-cell-6894-2026-10.md):
+  recovery of 271 homes, consistent park filing geography, source evidence,
+  and the historical ownership limitation; now incorporated in production.
+
 - [Ben White provisional denominator, October 2026](audits/ben-white-provisional-units-2026-10.md):
   user-authorized 170-unit assumption, source citations, provenance and the
   incremental production rebuild.
@@ -70,6 +87,7 @@ Files under `audits/` record results for a stated data and method vintage. They
 support methodological decisions but are not automatically updated when the
 pipeline changes:
 
+- [Dwelling estimates for demolition permits](audits/demolition-unit-weighting-2026-11.md) documents the reviewed unit weights adopted in the current and paired models and compares them with the permit-count baseline.
 - [`audits/hays-eviction-jp4-update-2026-10.md`](audits/hays-eviction-jp4-update-2026-10.md):
   canonical JP4 filing inventory, collection of 15 added cases, and refreshed
   Austin boundary screening with preserved prior observations.

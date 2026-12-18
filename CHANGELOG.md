@@ -5,6 +5,30 @@ short running record, not a copy of every model run. Current methods describe
 what the code does; decision records explain why; current audit reports give
 the results and validation. Git records code changes.
 
+## 2026-12-18 — Publish the consolidated April baseline
+
+The [public map](https://aakarner.github.io/coa-displacement-ews/) now uses
+the expanded grid, reviewed housing inventories and corrected event locations.
+Both cluster models use separate CODE case measures, dwelling-weighted
+demolitions and private portfolios of at least 50 units. Each eligible eviction
+filing counts once. Repeat and ambiguous shares remain in the analytical files.
+Of the 2,693 cells shared with the November map, 245 changed profile. One more
+cell qualified. The paired fit recorded 920 profile changes among 2,515 cells
+from April 2025 to April 2026. See the [comparison](docs/audits/consolidation.md)
+and [decision 0023](docs/decisions/0023-consolidated-baseline.md).
+
+## 2026-11-27 — Use the private 50-unit portfolio share as the ownership smoke signal
+
+The current and paired models use the share of observed homes in presumed-private portfolios holding at least 50 estimated units across the EWS footprint. The current ownership profile includes 360 hexes. The paired fit finds 919 changes of profile between April 2025 and April 2026. Corporate share and the private 100-unit share are available with each assignment and in the sensitivity fits. [Ownership definition and cluster comparison](docs/audits/landlord-portfolios-2026-11.md#adopted-ownership-smoke-signal)
+
+## 2026-11-21 — Weight the demolition indicator by estimated dwellings
+
+The current and paired cluster models now use reviewed estimates of existing dwellings authorized for demolition. Current and paired assignment tables retain the underlying permit counts and estimated units for both 24-month windows. [Estimation and cluster comparison](docs/audits/demolition-unit-weighting-2026-11.md)
+
+## 2026-11-21 — Count dwelling-demolition building permits, including multifamily
+
+Recent permits in the April 2026 clustering sample fall from 1,195 to 785 after including commercial-coded dwellings and removing accessory-only projects and trade permits. Of 2,694 eligible hexes, 106 change profile. The demolition cluster retains 194 hexes, loses 50 and gains 47. [Selection and model comparison](docs/audits/demolition-selection-2026-11.md)
+
 ## 2026-11-20 — Publish eight clusters on the expanded grid
 
 The April baseline separates structure-condition and property-abatement CODE
@@ -24,6 +48,44 @@ classified-cell popups. [Baseline decision](docs/decisions/0022-code-folder-base
   cells centered in Dog’s Head have zero mapped homes in the April inventory.
   Historical demolition and selected 311 coverage is unavailable in the
   newly included area. [Study boundary and validation](docs/decisions/0021-dogs-head-study-boundary.md).
+
+## 2026-10-23 — Repair reviewed CoStar locations and corroborated EWS inventories
+
+- Apply 34 reviewed property allocations; quarantine four bad geocodes with
+  177 units while retaining their source records and an unresolved-location queue.
+- Add 681 independently corroborated units at Bouldin Oaks, Booker T. Washington,
+  and Monterey Ranch. Rebuild affected measurements, clusters, and maps.
+- Recognize 93 Booker filing links; 32 cases move to the campus inventory
+  reference, including six recent filings. Case dates/statuses are unchanged.
+- Reduce above-inventory overlay flags from 112 to 88: resolve 32 original flags,
+  expose nine at corrected destinations, and remove one through unresolved
+  geocode quarantine. Keep the remaining ratios flagged.
+- Follow-up: correct the asking-rent supported-unit count when a tracked property
+  lacks rent, and the stable-inventory sensitivity calculation. Headline rent
+  levels/changes, inventory shares, and cluster outputs are unchanged.
+- See the [repair audit](docs/audits/costar-inventory-repairs-2026-10.md).
+
+## 2026-10-08 — Rebuild production with the North Bluff repair
+
+- Promote 271 supported homes; cell 6894 now has 304 units and five recent
+  filings (1.64 per 100 units), with all filing assignments/statuses conserved.
+- Refit current profiles: 6894 moves from display cluster 7 to 1; 6896 and 6906
+  remain in cluster 7. Only two of 2,693 current cells change profile.
+- Rebuild the paired comparison: 2,514 eligible cells, excluding 6894 because
+  historical ownership covers only 85.2% of its units/parcels.
+- Refresh maps and meeting case-study outputs. All 51 test scripts pass.
+- See the [production rebuild report](docs/audits/north-bluff-production-rebuild-2026-10.md).
+
+## 2026-10-08 — Stage North Bluff Estates denominator repair (cell 6894)
+
+- Recover 271 active home accounts omitted at North Bluff Estates and retain
+  home-level, source-year ownership and a documented shared park reference.
+- Cell units rise from 33 to 304 in staging; five recent filings remain in the
+  same cell and their rate falls from 15.15 to 1.64 per 100 units.
+- Verify 18 property links without changing any case's assigned cell/status.
+  Preserve 45 unknown 2024 ownership records; paired eligibility needs review.
+- Focused staging checks passed; the subsequent production rebuild is recorded
+  above. See the [North Bluff audit](docs/audits/north-bluff-cell-6894-2026-10.md).
 
 ## 2026-10-07 — Complete residential repairs and expand the H3 surface
 

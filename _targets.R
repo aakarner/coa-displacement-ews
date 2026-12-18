@@ -936,7 +936,7 @@ list(
       "output/part2/evictions/eviction_run_manifest.json",
       "output/part2/amenities/amenity_features_paired.rds",
       "output/part2/amenities/amenity_run_manifest.json",
-      "R/current_measurement.R", "R/complaint_streams.R", "output/code_folders/events.rds", "R/acs_snapshot_scoring.R",
+      "R/current_measurement.R", "R/private_portfolio_ownership.R", "R/complaint_streams.R", "output/code_folders/events.rds", "R/acs_snapshot_scoring.R",
       "R/part2_index_scoring.R", "R/part2_event_scoring.R",
       "R/part2_feature_matrix.R", "R/amenity_scoring.R", "R/ownership_snapshots.R"
     ), require_all = TRUE, hash_files = TRUE)
@@ -1013,6 +1013,7 @@ list(
     "scripts/part1/fit_baseline_clusters.R",
     format = "file"
   ),
+  tar_target(reviewed_split_centers, "config/part1_split_complaint_centers_2026_04.csv", format = "file"),
   tar_target(
     part1_cluster_analysis,
     run_r_script_stage(
@@ -1095,7 +1096,6 @@ list(
     ),
     format = "file"
   ),
-  tar_target(reviewed_part1_centroids, "config/part1_split_complaint_centers_2026_04.csv", format = "file"),
   tar_target(
     part1_validation_script,
     "scripts/audits/part1.R",
@@ -1115,8 +1115,9 @@ list(
         current_features,
         part1_cluster_analysis,
         part1_baseline_model,
+        reviewed_split_centers,
         part1_visualizations,
-        reviewed_part1_centroids,
+        eviction_filing_context,
         feature_dictionary,
         cluster_labels,
         pipeline_code_files,
@@ -1286,10 +1287,11 @@ list(
     c("scripts/part2/build_311_snapshots.R", "R/part2_311.R", "R/part2_event_scoring.R",
       "scripts/part2/rebuild_acs_support.R", "scripts/part2/build_acs_snapshots.R",
       "scripts/data/acs_rent_history.R", "scripts/data/acs_demographics.R", "R/acs_dasymetric.R",
-      "scripts/part2/build_ownership_index.R", "R/part2_ownership_index.R", "R/part2_index_scoring.R"),
+      "scripts/part2/build_ownership_index.R", "R/private_portfolio_ownership.R", "R/part2_ownership_index.R", "R/part2_index_scoring.R"),
     format = "file"
   ),
-  tar_target(paired_demolition_inputs, c("scripts/part2/build_demolition_snapshots.R",
+  tar_target(paired_demolition_inputs, c("config/demolition_permit_unit_weights_20260401.csv",
+    "R/demolition_panel.R", "R/demolition_coverage_history.R", "scripts/part2/build_demolition_snapshots.R",
     "R/part2_demolitions.R", "R/part2_event_scoring.R"), format = "file"),
   tar_target(paired_demolition_snapshots,
     run_r_script_stage("scripts/part2/build_demolition_snapshots.R",
@@ -1316,32 +1318,59 @@ list(
       dependencies = list(corporate_features, acs_cache_manifest, paired_unit_dependent_helpers)),
     format = "file"
   ),
+  tar_target(portfolio_appraisal_inputs, c("scripts/reviews/landlord_portfolios/prepare_appraisals.py",
+    "../landlord-mapper/historical_ownership.py", sprintf("../landlord-mapper/data/historical_ownership/%s/intermediate/travis_%s_owner_rows.csv", 2024:2025, 2024:2025)), format = "file"),
+  tar_target(portfolio_appraisal_rows, {
+    part2_ownership_snapshots
+    portfolio_appraisal_inputs
+    if (system2("python3", "scripts/reviews/landlord_portfolios/prepare_appraisals.py") != 0L)
+      stop("Annual owner appraisal preparation failed.")
+    file.path("data/raw_parcels/ownership_research/landlord_mapper", sprintf("appraisal_rows_%s.csv", 2024:2025))
+  }, format = "file"),
+  tar_target(portfolio_graph_inputs, c("scripts/reviews/landlord_portfolios/build_groups.R",
+    "scripts/reviews/landlord_portfolios/cosine.R", file.path("data/raw_parcels/ownership_research/landlord_mapper",
+    c("owners_info_total.csv","owners_data_total_reduced.csv","final_output_helper_functions.R"))), format = "file"),
+  tar_target(portfolio_graph_products, run_r_script_stage("scripts/reviews/landlord_portfolios/build_groups.R",
+    file.path("data/raw_parcels/ownership_research/landlord_mapper", as.vector(outer(
+      c("members","portfolio_edges"), c("2024_archived_filings","2025_archived_filings","2024_appraisal_only","2025_appraisal_only"),
+      function(type, version) paste0(type,"_",version,".rds")))),
+    dependencies=list(portfolio_appraisal_rows, portfolio_graph_inputs, part2_ownership_snapshots)), format="file"),
+  tar_target(portfolio_sector_inputs, c("scripts/reviews/landlord_portfolios/build_owner_sectors.R","R/ownership_sector.R",
+    "config/ownership_sector_rules.csv","config/ownership_tepp_travis_2024.csv","config/ownership_tepp_parcel_reviews.csv"),
+    format="file"),
+  tar_target(portfolio_sector_members, run_r_script_stage("scripts/reviews/landlord_portfolios/build_owner_sectors.R",
+    file.path("data/raw_parcels/ownership_research/landlord_mapper", sprintf("sector_members_%d_archived_filings.rds", 2024:2025)),
+    dependencies=list(portfolio_graph_products, portfolio_appraisal_rows, portfolio_sector_inputs, part2_ownership_snapshots)),
+    format="file"),
   tar_target(
     paired_ownership_index,
     run_r_script_stage("scripts/part2/build_ownership_index.R",
       c("output/part2/ownership_index/ownership_features_paired.rds",
         "output/part2/ownership_index/ownership_index_run_manifest.json"),
-      dependencies = list(part2_ownership_snapshots, paired_unit_dependent_helpers)),
+      dependencies = list(part2_ownership_snapshots, portfolio_sector_members, paired_unit_dependent_helpers)),
     format = "file"
   ),
   tar_target(paired_matrix_code, c("scripts/part2/build_feature_matrix.R",
-    "R/part2_feature_matrix.R"), format = "file"),
+    "R/part2_feature_matrix.R", "R/complaint_streams.R", "R/part2_event_scoring.R"), format = "file"),
   tar_target(paired_feature_matrix,
     run_r_script_stage("scripts/part2/build_feature_matrix.R",
       c("output/part2/matrix/part2_analysis_matrix_2025-04-01.rds",
         "output/part2/matrix/part2_analysis_matrix_2026-04-01.rds",
         "output/part2/matrix/part2_features_paired.rds", "output/part2/matrix/part2_eligibility_by_hex.rds",
         "output/part2/matrix/part2_matrix_run_manifest.json"),
-      dependencies = list(paired_matrix_code, paired_eviction_snapshots, paired_demolition_snapshots,
+      # Finish the grid-dependent audits before the matrix records its
+      # conservation checksums for non-Part 2 artifacts.
+      dependencies = list(map_orientation_reference, nonresidential_unit_reconciliation_audit,
+        paired_matrix_code, code_folder_events, paired_eviction_snapshots, paired_demolition_snapshots,
         paired_311_snapshots, paired_acs_snapshots, paired_ownership_index, paired_amenity_snapshots)),
     format = "file"),
   tar_target(paired_cluster_code, c("scripts/part2/analyze_cluster_comparison.R",
-    "R/part2_clusters.R"), format = "file"),
+    "R/part2_clusters.R", "R/eviction_filing_context.R"), format = "file"),
   tar_target(paired_cluster_comparison,
     run_r_script_stage("scripts/part2/analyze_cluster_comparison.R",
       c("output/part2/clusters/part2_cluster_models.rds", "output/part2/clusters/part2_cluster_assignments.rds",
         "output/part2/clusters/part2_cluster_run_manifest.json"),
-      dependencies = list(paired_cluster_code, paired_feature_matrix)), format = "file"),
+      dependencies = list(paired_cluster_code, paired_feature_matrix, eviction_filing_context)), format = "file"),
   tar_target(paired_concern_inputs, c("scripts/part2/analyze_cluster_concern.R",
     "config/part2_cluster_interpretation.json"), format = "file"),
   tar_target(paired_cluster_concern,
@@ -1354,7 +1383,7 @@ list(
       file.path("figures/part2", c("part2_cluster_comparison_maps.png", "part2_cluster_transition_heatmap.png",
         "part2_cluster_profile_heatmap.png", "part2_cluster_figure_manifest.json",
         "part2_cluster_palette.csv", "part2_cluster_transition_plot_data.csv")),
-      dependencies = paired_cluster_comparison), format = "file"),
+      dependencies = list(paired_cluster_comparison, paired_cluster_concern)), format = "file"),
   tar_target(
     reviewed_eviction_property_inputs,
     build_file_manifest(c(read_property_review_batches()$paths, reviewed_property_address_paths(),
@@ -1403,6 +1432,28 @@ list(
         prepared_williamson_evictions, eviction_geocode_input, williamson_eviction_arcgis_geocodes,
         corporate_features, hex_grid, current_austin_jurisdiction_boundary,
         hex_county_assignment_reference, eviction_source_config, eviction_input_manifest)),
+    format = "file"
+  ),
+  tar_target(
+    eviction_filing_context_inputs,
+    {
+      paired_eviction_snapshots
+      c("scripts/audits/eviction_repeat_windows.py", "scripts/audits/eviction_repeat_feasibility.py",
+        file.path("output/part2/evictions", rep(c("2025-04-01", "2026-04-01"), each=2),
+          c("eviction_case_window_membership.csv", "eviction_features_by_hex.csv")),
+        "output/eviction_filings_prepared_for_geocoding.csv",
+        "output/williamson_eviction_filings_prepared_for_geocoding.csv")
+    },
+    format = "file"
+  ),
+  tar_target(
+    eviction_filing_context,
+    {
+      eviction_filing_context_inputs
+      if (system2("python3", c("-B", "scripts/audits/eviction_repeat_windows.py", "--reporting")) != 0L)
+        stop("Could not build eviction filing context.")
+      "output/eviction_filing_context/filing_shares_by_hex.csv"
+    },
     format = "file"
   ),
   tar_target(

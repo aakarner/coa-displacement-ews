@@ -37,6 +37,7 @@ record established an exact date.
 | [0020](0020-full-purpose-h3-grid.md) | Expand full-purpose H3 coverage with permanent cell IDs | Accepted |
 | [0021](0021-dogs-head-study-boundary.md) | Extend the fixed study area to the Dog’s Head annexation | Accepted |
 | [0022](0022-code-folder-baseline.md) | Use two City CODE folder indicators in the eight-cluster current baseline | Accepted |
+| [0023](0023-consolidated-baseline.md) | Combine the reviewed indicators with the expanded grid in both runs | Accepted |
 
 ## What Qualifies
 

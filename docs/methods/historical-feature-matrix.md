@@ -2,7 +2,7 @@
 
 This stage completes the retrospective April 1, 2025 / April 1, 2026 inputs.
 It does **not** fit clusters, update the Part 1 benchmark, or resume Part 3 ML.
-The same cells and seven feature definitions are used at both dates. Source
+The same cells and eight feature definitions are used at both dates. Source
 vintages advance one year, but this is not a prediction backtest using only
 information available at the earlier date.
 
@@ -38,7 +38,7 @@ references. Calendar-year 2026 need not be complete to cover April 1. Travis
 JP1–5 and supplied Williamson JP1/JP2 are supported; Hays and unsupported
 Williamson court geography are unknown, never filled with zero.
 
-Events must lie inside the fixed April 29, 2026 Austin FULL-purpose boundary
+Events must lie inside the fixed June 1, 2026 Austin FULL-purpose boundary
 and be assigned to a canonical hex whose center is inside that boundary.
 Ambiguous cases remain flagged and unassigned: multiple candidate locations,
 conflicting or missing filing dates, inconsistent jurisdictions, and invalid
@@ -60,19 +60,14 @@ The separate `scripts/part2/build_ownership_index.R` consumes the reviewed
 2024/2025 ownership summaries without rerunning the classifier or parcel
 pipeline. See [historical ownership](historical-ownership.md).
 
-Corporate-unit share and density, plus financialized-owner parcel share, use
-the same jointly observed parcels at both dates. The existing screen requires
-20 common units and at least 95% coverage of both units and parcels. All three
-analytical inputs remain missing outside that screen; full-support unknowns,
-coverage and source-variant flags remain in the audit outputs. This common
-cohort uses both years' evidence and is explicitly retrospective.
+The ownership smoke signal is the share of common observed homes in presumed-private portfolios with at least 50 estimated units. The denominator requires 20 common units and at least 95% coverage of both fixed units and parcels. Corporate share and the private 100-unit threshold accompany the score. This common cohort uses both years’ evidence.
 
 ## Scoring and common-sample assembly
 
 Eviction component bounds are refitted on the revised 2025 domain support
 when rebuilding the ambiguity-policy contract; the current rate uses the
 1st/99th percentiles. Other domains retain their reviewed bounds. Eviction
-and 311 signed rate-change components use an earlier
+and CODE signed rate-change components use an earlier
 bound `B = q99(abs(rate change))`: clip to `[-B, B]` and map to 0–100, with zero
 change at 50. If B is zero, observed changes receive the documented neutral 50
 score and a degeneracy flag. Later observations never refit these scales.
@@ -80,7 +75,7 @@ score and a degeneracy flag. Later observations never refit these scales.
 Every index uses its complete fixed recipe with equal weights. Missing any
 required component makes the whole index unavailable; there is no automatic
 reweighting. The recipes contain 3 rent, 5 vulnerability, 3 demolition,
-2 eviction, 3 selected-311, 3 ownership and 3 amenity-category scores. Amenity
+2 eviction, 3 per complaint stream, the single observed ownership percentage and 3 amenity-category scores. Amenity
 categories themselves require complete exposure inputs. A zero-event/zero-change
 eviction composite can be 25 because its change term is neutral at 50: these
 relative indices are not risk probabilities or literal no-risk-zero measures.
@@ -92,8 +87,8 @@ scores. It then retains a cell only if **both snapshots** pass:
 
 1. The fixed current-city-center mask and at least 20 promoted units.
 2. The ownership common-support screen.
-3. The selected 311, demolition and mapped-eviction coverage screens.
-4. Amenity retrospective usability and finite values for all seven indices.
+3. The CODE geographic, demolition and mapped-eviction coverage screens.
+4. Amenity retrospective usability and finite values for all eight indices.
 
 Every required subcomponent must be available. Availability signatures remain
 diagnostics outside the sample; all included cells have complete, unchanged
@@ -104,7 +99,7 @@ the selected geographic level cannot change between snapshots. See
 Amenity retrospective usability is not a claim of exhaustive historical source
 coverage; its unknown completeness flag is not treated as FALSE or TRUE.
 
-All 7,950 hexes remain in the audit table at each date. The final two analysis
+All 8,031 hexes remain in the audit table at each date. The final two analysis
 matrices have identical eligible IDs and order. Exclusion reasons are provided
 both as overlapping flags and as a single priority-ordered reason, so totals
 can be reconciled without double-counting. Source details stay in their
@@ -114,7 +109,7 @@ The matrix does **not** refit the component scales on the smaller common
 sample, fit final cluster z-scores/centroids, or assign clusters. Full-hex areas
 and fixed promoted units remain denominators even at boundary-straddling cells;
 these are hex-scale rates, not exact city-clipped rates. Adjacent ACS five-year
-releases overlap, 311 excludes requests without source coordinates, and the
+releases overlap, unlocated CODE cases cannot enter hex counts, and the
 common sample is a covered subset rather than a complete Austin census.
 
 ## Outputs and reproduction

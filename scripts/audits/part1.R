@@ -13,6 +13,7 @@ project_path <- function(...) {
 source(project_path("R", "utils.R"))
 source(project_path("R", "analysis_config.R"))
 source(project_path("R", "cluster_assignment.R"))
+source(project_path("R", "eviction_filing_context.R"))
 
 suppressPackageStartupMessages({
   library(dplyr)
@@ -347,8 +348,12 @@ canonical_assignments <- features %>%
     h3_index,
     residential_units,
     total_pop,
+    ownership_pressure_index, pct_private_portfolio_50_units, pct_private_portfolio_100_units, pct_corporate_units, pct_private_corporate_units,
+    demo_latest_24mo, demo_units_latest_24mo, demo_previous_24mo, demo_units_previous_24mo,
     all_of(model$features)
   ) %>%
+  bind_cols(read_eviction_filing_context(EWS_CONFIG$analysis_as_of_date, features$hex_id,
+                                         features$eviction_cases_latest_12mo)) %>%
   inner_join(selected_assignments, by = "hex_id", relationship = "one-to-one") %>%
   left_join(
     selected_labels,
@@ -426,6 +431,9 @@ lock_files <- c(
   "config/311_code_complaint_categories.csv",
   "config/part1_split_complaint_centers_2026_04.csv",
   "config/webmap_cluster_descriptions.csv",
+  eviction_filing_context_path,
+  "scripts/audits/eviction_repeat_windows.py",
+  "scripts/audits/eviction_repeat_feasibility.py",
   "config/amenity_cluster_labels.csv",
   "config/part1_cluster_interpretation.json",
   "output/part1/measurement/current_measurement_manifest.json",

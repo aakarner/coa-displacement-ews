@@ -19,9 +19,12 @@ expect_error(part2_demolition_windows(NA), "one cutoff")
 
 raw <- tibble::tibble(`Permit Num` = paste0("p", 1:6), `Permit Class Mapped` = "Residential",
   `Work Class` = "Demolition", `Issued Date` = c("2022-01-01", "2024-01-01", "2024-01-02", "2024-06-01", "2027-01-01", "2024-01-03"),
+  `Permit Type` = "BP", `Permit Class` = "R- 645 Demolition One Family Homes",
+  `Project ID` = as.character(1:6), `Master Permit Num` = NA_character_,
   Latitude = 30.205, Longitude = -97.795, Jurisdiction = "FULL",
   Description = c("Total demolition of home", "total DEMO", "Partial demo", "total demo", "total demo", NA))
 raw$`Permit Class Mapped`[4] <- "Commercial"
+raw$`Permit Class`[4] <- "C- 649 Other buildings"
 prepared <- part2_prepare_demolitions(raw, as.Date("2026-04-01"))
 expect_equal(prepared$events$permit_id, c("P1", "P2", "P3", "P6"))
 expect_equal(prepared$events$is_total_demolition, c(TRUE, TRUE, FALSE, FALSE))
@@ -35,6 +38,35 @@ bad <- raw[1, ]; bad$Description <- "Partial demo"
 expect_error(part2_prepare_demolitions(bind_rows(raw, bad), as.Date("2026-04-01")), "Conflicting duplicate")
 changed_taxonomy <- raw; changed_taxonomy$`Permit Class Mapped`[4] <- "Nonresidential"
 stopifnot(nrow(part2_prepare_demolitions(changed_taxonomy, as.Date("2026-04-01"))$classification_disagreements) == 1L)
+
+# Use the same address and date for every row. Separate dwelling BPs at one
+# site must survive even when the site also has a linked plumbing permit.
+cases <- tibble::tribble(
+  ~id, ~trade, ~detail, ~scope, ~parent, ~expected,
+  "A", "BP", "C- 648", "Demolition of existing building", "", "dwelling_class",
+  "B", "BP", "C- 649", "Demolition of sixteen multifamily buildings", "", "dwelling_description",
+  "C", "PP", "R- 645", "Total demolition of house", "A", "linked_plumbing",
+  "D", "PP", "R- 645", "Total demolition of house", "", "other_trade",
+  "E", "BP", "R- 645", "Total demo of detached garage at existing house", "", "accessory_only",
+  "F", "BP", "C- 648", "Pool in apartment complex", "", "accessory_only",
+  "G", "BP", "R- 649", "Total demo of house and detached garage", "", "dwelling_description",
+  "H", "BP", "R- 649", "Total demo of garage apartment", "", "dwelling_description",
+  "I", "BP", "C- 648", "Demolition of restaurant", "", "nonhousing_description",
+  "J", "BP", "R- 649", "Total demo of detached structure", "", "unresolved_residential_structure",
+  "K", "BP", "R- 645", "Total demo of pool (home to remain)", "", "accessory_only",
+  "L", "BP", "R- 649", "Total demo of ADU", "", "dwelling_description",
+  "M", "BP", "R- 649", "Total demo of shed to make way for a house", "", "accessory_only"
+)
+scope_rows <- raw[rep(1L, nrow(cases)), ]
+scope_rows$`Permit Num` <- scope_rows$`Project ID` <- cases$id
+scope_rows$`Master Permit Num` <- cases$parent
+scope_rows$`Permit Class Mapped` <- ifelse(startsWith(cases$detail, "C"), "Commercial", "Residential")
+scope_rows$`Permit Class` <- cases$detail
+scope_rows$`Permit Type` <- cases$trade
+scope_rows$Description <- cases$scope
+selected <- part2_prepare_demolitions(scope_rows, as.Date("2026-04-01"))
+expect_equal(selected$source_audit$selection_reason, cases$expected)
+expect_equal(selected$events$permit_id, c("A", "B", "G", "H", "L"))
 
 rectangle <- function(x0, x1, y0 = 30.2, y1 = 30.21) {
   st_polygon(list(matrix(c(x0,y0,x1,y0,x1,y1,x0,y1,x0,y0), ncol = 2, byrow = TRUE)))
@@ -90,14 +122,23 @@ stopifnot(overlap_assigned$events$spatial_status == "multiple_hex_matches",
 events <- tibble::tibble(permit_id = paste0("event", 1:7), hex_id = "1",
   issue_date = as.Date(c("2021-04-01", "2021-04-02", "2023-04-01", "2023-04-02", "2025-04-01", "2025-04-02", "2024-02-01")),
   spatial_status = "mapped_current_city_study_hex", is_total_demolition = c(TRUE, TRUE, FALSE, TRUE, FALSE, TRUE, TRUE))
+ledger <- tibble::tibble(permit_id = events$permit_id, reviewed_units = c(1, 1.5, 0, 3, 60, 1, 2))
+events <- attach_reviewed_demolition_units(events, ledger[7:1, ])
+expect_error(attach_reviewed_demolition_units(events, ledger[-1, ]), "one-to-one")
+expect_error(attach_reviewed_demolition_units(events, bind_rows(ledger, ledger[1, ])), "one-to-one")
+bad_weights <- ledger
+bad_weights$reviewed_units[1] <- NA_real_
+expect_error(attach_reviewed_demolition_units(events, bad_weights), "Invalid reviewed")
 assigned <- list(events = events,
   ambiguous_hex_links = tibble::tibble(permit_id = character(), hex_id = character(), issue_date = as.Date(character())))
 features <- part2_demolition_features(grid, assigned, coverage, windows)
 expect_equal(features$demo_latest_24mo, c(3L, NA, NA))
 expect_equal(features$demo_previous_24mo, c(2L, NA, NA))
-expect_equal(features$demo_recent_density, c(3, NA, NA))
-expect_equal(features$demo_trend_positive, c(log1p(3) - log1p(2), NA, NA))
-expect_equal(features$demo_total_recent_density, c(2, NA, NA))
+expect_equal(features$demo_units_previous_24mo, c(1.5, NA, NA))
+expect_equal(features$demo_units_latest_24mo, c(65, NA, NA))
+expect_equal(features$demo_recent_density, c(65, NA, NA))
+expect_equal(features$demo_trend_positive, c(log1p(65) - log1p(1.5), NA, NA))
+expect_equal(features$demo_total_recent_density, c(5, NA, NA))
 expect_equal(features$demolition_comparison_ready, c(TRUE, FALSE, FALSE))
 empty <- assigned; empty$events <- empty$events[FALSE, ]
 zero <- part2_demolition_features(grid, empty, coverage, windows)

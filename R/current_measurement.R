@@ -67,7 +67,7 @@ current_ownership_features <- function(panel, support, tax_year = 2025L, minimum
   out$corporate_owned_parcels <- observed$corporate_owned_parcels[b]
   out$financialized_owner_parcels <- observed$financialized_owner_parcels_observed[b]
   out$pct_corporate_parcels <- 100 * out$corporate_owned_parcels / out$ownership_observed_parcels
-  for (column in part2_index_components("ownership_pressure_index")) out[[column]][!out$ownership_current_usable] <- NA_real_
+  for (column in c("pct_corporate_units","corporate_owned_units_per_km2","pct_financialized_owner_parcels")) out[[column]][!out$ownership_current_usable] <- NA_real_
   out$ownership_tax_year <- tax_year
   out$ownership_support_scope <- "jointly_known_parcels_current_year_only"
   out

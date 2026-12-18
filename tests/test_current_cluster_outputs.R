@@ -32,6 +32,8 @@ published <- read_csv("output/part1/baseline_cluster_assignments.csv",show_col_t
 stopifnot(nrow(published)==sum(eligible),!anyDuplicated(published$hex_id),
   setequal(published$hex_id,x$hex_id[eligible]))
 published <- published[match(x$hex_id,published$hex_id),]
+for (field in c("pct_private_portfolio_50_units","pct_private_portfolio_100_units","pct_corporate_units","pct_private_corporate_units","demo_latest_24mo","demo_units_latest_24mo","demo_previous_24mo","demo_units_previous_24mo"))
+  eq(published[[field]][eligible], x[[field]][eligible])
 eq(published$cluster[eligible],assignment);stopifnot(all(is.na(published$cluster[!eligible])))
 labels <- read_csv("config/amenity_cluster_labels.csv",show_col_types=FALSE)
 eq(published$tentative_name[eligible],labels$tentative_name[match(assignment,labels$cluster)])

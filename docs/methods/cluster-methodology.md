@@ -8,9 +8,9 @@ same definitions. Its primary fixed-assignment comparison does not rerun
 k-means. The separate retrospective April 2025/2026 proof of concept also
 refits the later centers as a **structural-stability sensitivity**, without
 replacing the fixed-assignment results. Its harmonized common-sample baseline
-is distinct from the current Part 1 model. Part 1 fits its two CODE folder indices on
-current-only eligibility and 2026 reference scales. The separate paired analysis
-has its own archived specification and freezes its 2025 scales. See the
+is distinct from the current Part 1 model. Both now use the same corrected
+component recipes, but Part 1 uses current-only eligibility and 2026 reference
+scales; Part 2 requires paired support and freezes its 2025 scales. See the
 [current measurement contract](current-measurement.md) and
 [historical comparison methods](historical-cluster-comparison.md).
 
@@ -23,9 +23,9 @@ indices:
 - demographic vulnerability;
 - residential demolition pressure;
 - eviction pressure;
-- structure-condition CODE cases;
-- property-abatement CODE cases;
-- corporate ownership pressure;
+- structure-condition complaints;
+- property-abatement complaints;
+- share of homes in private portfolios of at least 50 estimated units;
 - amenity change pressure.
 
 ACS rent is the selected citywide rent domain. CoStar coverage and its separate
@@ -39,21 +39,19 @@ before the baseline is formally adopted by project partners.
 
 Seven of the eight cluster inputs describe displacement pressure or an earlier
 smoke signal. Each is a unitless index from 0 to 100, with a larger value
-indicating more of the conditions represented by that index. The component
-measures are placed on a common scale before they are averaged, so a variable
-measured in dollars does not outweigh one measured as an event rate. The completed indices are then standardized equally for clustering.
+indicating more of the conditions represented by that index. For multi-component indices, each component is scaled before averaging. The ownership measure is already a percentage on the 0–100 scale. The eight
+completed indices are then standardized equally for clustering.
 
 | Cluster input | Role | Key source and vintage | Construction |
 | --- | --- | --- | --- |
 | **Citywide rent pressure** (`rent_pressure_citywide_index`) | Displacement proxy | ACS 5-year median gross rent for Hays, Travis, and Williamson Counties, using vintages ending in 2014, 2019, and 2024 | Equal thirds: inflation-adjusted 2024 median rent, annualized real log growth from 2019 to 2024, and acceleration relative to 2014-2019 growth. Require all three reliable estimates at the dominant residential block group; otherwise all three at the tract; otherwise the index is missing. Never mix geography levels or average block-group medians. |
-| **Residential demolition pressure** (`demolition_pressure_index`) | Displacement proxy | City of Austin issued construction permits through April 1, 2026 | Keeps issued permits classified as residential demolition and compares April 2, 2024-April 1, 2026 with the preceding 24 months. Combines recent demolition density, positive change between the two periods, and recent density of permits whose description identifies a total demolition. An issued permit indicates authorized activity, not necessarily a completed demolition. |
+| **Residential demolition pressure** (`demolition_pressure_index`) | Displacement proxy | City of Austin issued construction permits through April 1, 2026 | Sums the reviewed estimate of existing dwellings authorized for demolition on each qualifying building permit, including multifamily projects. Compares April 2, 2024–April 1, 2026 with the preceding 24 months. Averages recent units per square kilometer, positive change in log(1 + units), and recent units per square kilometer on permits describing a total demolition. Raw permit counts accompany estimated dwellings. |
 | **Eviction pressure** (`eviction_pressure_index`) | Displacement proxy | Travis County and Williamson JP1/JP2 filing records through April 1, 2026 | Compares April 2, 2025-April 1, 2026 with the preceding 12 months. Equal halves: recent mapped filings per 100 fixed promoted units and signed recent-minus-previous rate change. Require at least 20 units and observed source coverage. Hays and Williamson JP3 gaps remain missing, not zero. Percentage change and the expanding-history recent share are not scored. |
-| **Structure-condition cases** (`structure_condition`) | Smoke signal | City CODE folder export, April 2026 cutoff | Count distinct folders in the City's structure-condition category across reporters and 311 linkage statuses. Average three scaled terms with equal weight: recent folders per 100 homes, recent folders per square kilometer, and signed rate change from the preceding year. |
-| **Property-abatement cases** (`property_abatement`) | Smoke signal | Same City export and cutoff | Apply the same three terms to property-abatement folders. These concern property upkeep, including weeds and accumulated debris. |
-| **Corporate ownership pressure** (`ownership_pressure_index`) | Smoke signal | Reviewed 2025 county appraisal ownership snapshots for Hays, Travis, and Williamson Counties | Equal thirds: corporate share of observed units, corporate units per whole-hex square kilometer, and financialized share of observed parcels. Use parcels with both classifications known in 2025; require at least 20 observed units and 95% unit and parcel coverage. No 2024 gate in Part 1. Corporate ownership does not necessarily identify a large institutional investor. |
+| **Structure-condition and property-abatement complaints** (two indices) | Earlier signals | Full City CODE folder export | Each counts distinct folders in its category, regardless of reporter or 311 number. Each averages the recent opening rate per 100 units, density per square kilometer, and signed rate change from the preceding 12 months. |
+| **Large private portfolio ownership** (`ownership_pressure_index`) | Smoke signal | Annual three-county appraisal records and archived LandlordMapper filings, with documented public and partnership holdings identified separately | Percentage of observed homes in presumed-private portfolios with at least 50 estimated units across the EWS footprint. The raw percentage enters standardization. Current coverage requires 20 observed homes and 95% unit and parcel coverage. Paired fits use the jointly observed cohort. Corporate share and the private 100-unit share use the same denominators. |
 | **Amenity change pressure** (`amenity_change_index`) | Smoke signal | Texas Comptroller permitted sales-tax locations, with mixed-beverage and Austin food-inspection records used for corroboration; events are truncated at April 1, 2026 | Compares openings during October 2, 2024-April 1, 2026 with the preceding 18 months. Measures distance-weighted exposure within 800 meters for cafes, full-service restaurants, and drinking places. Each category combines its recent opening level with positive change, and the three category scores receive equal weight. The index measures selected openings rather than overall amenity density. |
 
-The remaining input, `demographic_vulnerability_index`, is intentionally not
+The vulnerability input, `demographic_vulnerability_index`, is intentionally not
 listed as a pressure variable. It describes who may be more vulnerable if
 pressure occurs. It gives equal weight to lower household income, renter share,
 poverty, rent burden, and lower educational attainment. This distinction lets
@@ -65,6 +63,14 @@ components. Missing components never redistribute weights. Signed event changes
 are centered at 50 for zero change, so a composite is not a probability or a
 literal zero-to-maximum risk scale. Part 1 requires current city-center membership,
 20 fixed units, current evidence coverage and all eight complete indices.
+
+### Why the eviction indicator pools filings
+
+Every eligible mapped filing counts once, regardless of case outcome or whether the household faced an earlier filing. Each filing is a new instance of legal pressure on the household. The indicator therefore measures filing activity, including repeated exposure. It cannot tell us how many distinct households lost their homes.
+
+Repeat filings and other linkable filings largely occur in the same places. In the current sample, 341 of the 350 hexes with a detected repeat also had a filing with no observed prior match. Their rates had a Spearman correlation of 0.63 across the 1,066 hexes with any filings. Giving ambiguous filings their own cluster input would give differences in the completeness of court identifiers a role in drawing cluster boundaries. The [split-filing comparison](../audits/eviction-repeat-clusters-2026-12.md) shows how strongly those boundaries depend on the weight assigned to each type.
+
+The current and paired assignment files report two descriptive shares for each hex. The denominator is all eligible mapped filings in the 12 months ending on the cutoff date. A **detected repeat** has an exact match on county, normalized defendant name, and street address with a numbered unit on an earlier filing in the preceding 365 days. Only the later filing receives the flag. **Ambiguous repeat status** means the case is mapped but its identifiers or timing do not establish whether it is a repeat. The remainder are linkable filings with no observed prior match. The columns `eviction_detected_repeat_share_latest_12mo` and `eviction_ambiguous_share_latest_12mo` are fractions from 0 to 1. The table includes both numerators and the total filing count. A covered hex with zero filings has a zero count and undefined shares. An uncovered hex has missing counts and shares. The paired assignment table uses the suffixes `_2025` and `_2026` for its April 1 cutoffs. The clustering inputs and map popups continue to use the pooled indicator.
 
 ## Selecting the Solution
 
@@ -95,11 +101,7 @@ high composite index can reflect growth or relative timing even when a current
 raw count is zero. They prevent a cluster's tentative name from implying that
 every member has the named event.
 
-The selected April 2026 solution uses eight clusters. The two CODE indicators
-distinguish separate profiles on the expanded grid. Display names and concern
-levels are recorded in `config/amenity_cluster_labels.csv`. Run-specific
-diagnostics are in `output/part1/baseline_cluster_summary.csv`.
-[Eight-cluster baseline decision](../decisions/0022-code-folder-baseline.md).
+The April 2026 fit uses eight equal-weight indices and eight clusters. The model is refitted from 100 seeded starts with the two full-folder measures. The [code-folder audit](../audits/all-code-folder-baseline-2026-11.md) compares the two complaint definitions. The [unit-weighting audit](../audits/demolition-unit-weighting-2026-11.md) compares the current and paired fits with the permit-count baseline.
 
 ## Neighborhood Summaries
 

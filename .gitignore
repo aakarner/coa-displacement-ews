@@ -59,8 +59,8 @@ rsconnect/
 output/*.rds
 output/*.csv
 output/pre_unit_model_promotion/
-output/code_folders/
 output/part1/
+output/code_folders/
 output/part2/
 output/part3/
 
@@ -118,3 +118,37 @@ data/raw_hays_evictions/
 /data/reviewed_manufactured_housing/
 /output/residential_followup_20261007/
 /output/residential_repair_closeout_20261007/
+
+# North Bluff production rebuild archive and private case comparisons.
+/output/north_bluff_rebuild_20261008/
+/tmp/north_bluff_rebuild_20261008/
+
+# Hays case-level address and boundary-review evidence stays local.
+/output/hays_review_*/
+
+# Licensed CoStar panel, internal overlay previews, and isolated target store.
+/data/costar_context/
+/config/costar_context.json
+/config/costar_location_reviews.json
+/output/costar_context/
+/_targets_costar/
+
+# Local rebuild inputs and reference outputs, including private data.
+/tmp/consolidation/
+/output/consolidation/
+/output/eviction_filing_context/
+/output/eviction_repeat_clusters/
+/output/eviction_repeat_feasibility/
+/output/landlord_portfolio_review/
+
+# Local review inputs. Only the December release digests are published here.
+/config/costar_inventory_property_reviews.json
+/config/demolition_permit_unit_weights_20260401.csv
+/config/ownership_tepp_parcel_reviews.csv
+/config/ownership_tepp_travis_2024.csv
+/config/north_bluff_property_reviews.json
+/tmp/north_bluff_20261008/
+/tmp/oak_ranch_20261007/
+/output/demolition_unit_sensitivity/
+/output/ownership_tenure_audit/
+__pycache__/

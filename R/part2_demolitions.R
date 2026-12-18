@@ -38,10 +38,11 @@ part2_prepare_demolitions <- function(raw, observed_through_date) {
     permit_id = normalize_demolition_text(raw[["Permit Num"]]),
     issue_date = parse_demolition_date(raw[["Issued Date"]]),
     work_class = raw[["Work Class"]], permit_class = raw[["Permit Class Mapped"]],
+    selection_reason = prepared$selection$selection_reason,
     legacy_selected = legacy_selected, selected_residential_demolition = strict_selected,
     total_demolition_description = raw$is_total_demolition,
     source_disposition = dplyr::case_when(
-      !strict_selected ~ "not_residential_demolition",
+      !strict_selected ~ prepared$selection$selection_reason,
       is.na(permit_id) | permit_id == "" ~ "missing_permit_id",
       is.na(issue_date) ~ "missing_issue_date",
       issue_date > observed_through_date ~ "after_source_cutoff",
@@ -155,6 +156,18 @@ part2_demolition_window_coverage <- function(hex_grid, context, windows, city_re
   }))
 }
 
+attach_reviewed_demolition_units <- function(events, weights) {
+  if (anyNA(events$permit_id) || anyDuplicated(events$permit_id) ||
+      anyNA(weights$permit_id) || anyDuplicated(weights$permit_id) ||
+      !setequal(events$permit_id, weights$permit_id)) {
+    stop("Reviewed unit ledger must match selected permits one-to-one.", call. = FALSE)
+  }
+  if (!is.numeric(weights$reviewed_units) || any(!is.finite(weights$reviewed_units) | weights$reviewed_units < 0)) {
+    stop("Invalid reviewed demolition unit estimate.", call. = FALSE)
+  }
+  dplyr::left_join(events, weights, by = "permit_id", relationship = "one-to-one")
+}
+
 part2_demolition_features <- function(hex_grid, assigned, coverage, windows) {
   features <- tibble::tibble(hex_id = as.character(hex_grid$hex_id), area_km2 = as.numeric(hex_grid$area_km2))
   metadata <- coverage %>% dplyr::select(hex_id, dplyr::any_of(c(
@@ -173,6 +186,8 @@ part2_demolition_features <- function(hex_grid, assigned, coverage, windows) {
     events <- assigned$events %>% dplyr::filter(issue_date >= interval$window_start,
       issue_date <= interval$window_end, spatial_status == "mapped_current_city_study_hex")
     counts <- events %>% dplyr::group_by(hex_id) %>% dplyr::summarise(
+      observed_units = sum(reviewed_units),
+      observed_total_units = sum(reviewed_units[is_total_demolition]),
       observed_permits = dplyr::n_distinct(permit_id),
       observed_total_permits = dplyr::n_distinct(permit_id[is_total_demolition]), .groups = "drop")
     ambiguity <- assigned$ambiguous_hex_links %>% dplyr::filter(issue_date >= interval$window_start,
@@ -181,13 +196,17 @@ part2_demolition_features <- function(hex_grid, assigned, coverage, windows) {
       dplyr::left_join(ambiguity, by = "hex_id") %>% dplyr::mutate(
         observed_permits = dplyr::coalesce(observed_permits, 0L),
         observed_total_permits = dplyr::coalesce(observed_total_permits, 0L),
+        observed_units = dplyr::coalesce(observed_units, 0),
+        observed_total_units = dplyr::coalesce(observed_total_units, 0),
         ambiguous_permits = dplyr::coalesce(ambiguous_permits, 0L),
         count_available = window_usable & ambiguous_permits == 0L,
+        units = dplyr::if_else(count_available, observed_units, NA_real_),
+        total_units = dplyr::if_else(count_available, observed_total_units, NA_real_),
         permits = dplyr::if_else(count_available, observed_permits, NA_integer_),
         total_permits = dplyr::if_else(count_available, observed_total_permits, NA_integer_))
     values <- values[match(features$hex_id, values$hex_id), ]
     for (name in c("observed_permits", "observed_total_permits", "ambiguous_permits", "count_available",
-                   "permits", "total_permits", "coverage_reason", "historical_source_covered")) {
+                   "permits", "total_permits", "units", "total_units", "coverage_reason", "historical_source_covered")) {
       features[[paste0("demo_", window, "_", name)]] <- values[[name]]
     }
   }
@@ -201,8 +220,10 @@ part2_demolition_features <- function(hex_grid, assigned, coverage, windows) {
       is.finite(area_km2) & area_km2 > 0,
     demo_latest_24mo = demo_recent_permits, demo_previous_24mo = demo_previous_permits,
     demo_total_latest_24mo = demo_recent_total_permits, demo_total_previous_24mo = demo_previous_total_permits,
-    demo_recent_density = dplyr::if_else(demolition_comparison_ready, demo_latest_24mo / area_km2, NA_real_),
-    demo_trend = dplyr::if_else(demolition_comparison_ready, log1p(demo_latest_24mo) - log1p(demo_previous_24mo), NA_real_),
+    demo_units_latest_24mo = demo_recent_units, demo_units_previous_24mo = demo_previous_units,
+    demo_total_units_latest_24mo = demo_recent_total_units, demo_total_units_previous_24mo = demo_previous_total_units,
+    demo_recent_density = dplyr::if_else(demolition_comparison_ready, demo_units_latest_24mo / area_km2, NA_real_),
+    demo_trend = dplyr::if_else(demolition_comparison_ready, log1p(demo_units_latest_24mo) - log1p(demo_units_previous_24mo), NA_real_),
     demo_trend_positive = pmax(demo_trend, 0),
-    demo_total_recent_density = dplyr::if_else(demolition_comparison_ready, demo_total_latest_24mo / area_km2, NA_real_))
+    demo_total_recent_density = dplyr::if_else(demolition_comparison_ready, demo_total_units_latest_24mo / area_km2, NA_real_))
 }

@@ -32,22 +32,20 @@ artifact. `_targets.R` is the only canonical orchestrator. The former
 `02_process_data.R` script is archived because it mixed transformations,
 dependency management, API behavior, and joins in one execution environment.
 
-The current feature surface combines:
+The model uses three displacement proxies (ACS rent pressure, eviction
+filings and demolition pressure weighted by estimated dwellings), one
+socioeconomic vulnerability index and four smoke signals. The smoke signals
+measure private portfolio ownership at the 50-unit threshold, amenity
+openings, structure-condition cases and property-abatement cases. Both
+case measures use all reporters in the City CODE system. Corporate share,
+the 100-unit cutoff, land value and sales remain available for comparisons.
 
-- displacement proxies: rent, residential demolitions, eviction filings, and
-  appraisal value pressure;
-- vulnerability: income, poverty, tenure, race/ethnicity, education, and rent
-  burden;
-- smoke signals: configured code-enforcement 311 intake, corporate ownership,
-  transactions, and amenity change;
-- denominators and coverage indicators needed to distinguish zero from missing.
-
-The 7,950-cell H3 surface expands the original Census-2021 grid to cover the
-adopted City boundary, preserving every original cell ID. Part 3 uses 6,196
-cells whose projected point-on-surface falls inside the exact April 29, 2026
+The 8,031-cell H3 surface expands the original Census-2021 grid to cover the
+adopted City boundary, preserving every original cell ID. Part 3 uses 6,283
+cells whose projected point-on-surface falls inside the expanded June 1, 2026
 City of Austin FULL polygon. Retaining the larger grid supports Part 1, Part 2,
 and boundary diagnostics without treating all grid cells as eligible Part 3
-locations. See [decision 0020](../decisions/0020-full-purpose-h3-grid.md).
+locations. See [decision 0021](../decisions/0021-dogs-head-study-boundary.md).
 
 Time-indexed features must retain their observation cutoff and source vintage.
 No Part 3 predictor may contain information published after the forecast origin.
@@ -56,8 +54,8 @@ No Part 3 predictor may contain information published after the forecast origin.
 
 The current implementation evaluates the baseline and amenity-augmented
 k-means specifications for multiple values of `k`, including silhouette, gap,
-and repeated-subsample stability diagnostics. Seven clusters are the current
-substantive selection.
+and repeated-subsample stability diagnostics. The adopted model uses eight clusters
+and [eight standardized inputs](cluster-methodology.md).
 
 Spatially blocked model-selection and other expensive sensitivity checks are
 run separately through `_targets_review.R`. They support an explicit
@@ -81,13 +79,13 @@ For a new vintage:
 6. Compare assignments with the preceding vintage.
 7. Monitor the citywide share of low-confidence assignments for data drift.
 
-For operational updates of Part1, baseline self-assignment must reproduce that
-model exactly. The separate retrospective Part2 proof of concept instead fits
-its own April2025 baseline on the common covered sample and checks that
-baseline's self-assignment. It uses complete fixed component recipes at both
-dates, a six-vintage reliability-based BG/tract rent hierarchy, and signed
-eviction/311 rate changes. See [historical methods](historical-cluster-comparison.md)
-and the [current results](../audits/part2-cluster-comparison-2026-09.md).
+The frozen Part 1 model must reproduce its original assignments. The
+retrospective Part 2 model fits its own April 2025 baseline on 2,515
+commonly covered cells. It holds the component bounds, standardization and
+cluster centers fixed for April 2026. Both years use the same eight measures,
+a common six-vintage rent geography and signed changes in eviction and CODE
+rates. See the [historical methods](historical-cluster-comparison.md) and
+[paired results](../audits/consolidation.md#paired-comparison).
 
 ## Part 3
 
@@ -112,7 +110,7 @@ For the annual pilot, the forecast origin is December 31 of year `T`. The
 1-year label counts events during calendar year `T + 1`; the 3-year label sums
 events from `T + 1` through `T + 3`. Evictions are unique filed cases, regardless
 of later disposition, and demolitions are unique issued residential-demolition
-permits. Counts are retained as the modeling outcomes; historical occupied
+building permits, including multifamily dwellings and excluding accessory-only projects and plumbing permits. Counts are retained as the modeling outcomes; historical occupied
 rental units and residential units will supply task-specific exposure measures
 when the predictor panel is built.
 
@@ -129,9 +127,9 @@ effective court geography; sharing an H3 cell with the City is not sufficient.
 
 Eviction source coverage uses the versioned 2024 Census county assignment plus
 the official Williamson precinct map applicable in each period. Travis JP1-JP5
-cover the 5,711 current-full Travis cells. Of 295 current-full Williamson cells,
+cover the 5,867 current-full Travis cells. Of 296 current-full Williamson cells,
 the supplied court periods cover 128 in 2020-2021 and 266 from 2022 onward; the
-29 cells assigned to current JP3 remain missing. All 54 Hays cells also remain
+30 cells assigned to current JP3 remain missing. All 120 Hays cells also remain
 missing. Cases with multiple plausible in-source hexes or mixed in-source/out-of-source
 addresses remain flagged and unassigned. Candidate hex-years retain counts
 from uniquely mapped cases, with separate ambiguity audit flags. A zero means
@@ -146,7 +144,7 @@ states remain explicit so they cannot be mistaken for full-year zero events.
 The historical replay establishes whether the City permit source covered a
 selected cell-year; it does not change the fixed prediction geography.
 
-Using the April 29, 2026 FULL polygon for every year produces a retrospective
+Using the study boundary including Dog’s Head for every year produces a retrospective
 history for today's City footprint. It does not reconstruct whether a location
 was legally inside Austin on its filing or permit date. A contemporaneous-city-
 limits analysis would require a different, explicitly time-varying study

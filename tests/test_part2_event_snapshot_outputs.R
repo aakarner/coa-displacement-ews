@@ -12,7 +12,7 @@ for (domain in c("311", "demolitions")) {
   prefix <- if (domain == "311") "311" else "demolition"
   root <- file.path("output/part2", domain)
   manifest <- jsonlite::read_json(file.path(root, paste0(prefix, "_run_manifest.json")), simplifyVector = FALSE)
-  stopifnot(identical(manifest$status, paste0("paired_", prefix, "_features_complete_v2")))
+  stopifnot(identical(manifest$status, if (domain == "311") "paired_311_features_complete_v2" else "paired_demolition_unit_features_complete_v3"))
   for (entry in c(manifest$inputs, manifest$outputs)) {
     stopifnot(file.exists(entry$path), identical(digest::digest(file = entry$path, algo = "sha256"), entry$sha256))
     hash_checks <- hash_checks + 1L
@@ -29,7 +29,7 @@ for (domain in c("311", "demolitions")) {
   reference_path <- if (domain == "311") file.path(root, "311_scaling.rds") else
     file.path(root, as.character(cutoffs[1]), "demolition_scaling.rds")
   reference <- readRDS(reference_path)
-  eq(reference, part2_fit_event_scaling(sets[[1]], components, index, cutoffs[1], preserved_scaling = reference))
+  eq(reference, part2_fit_event_scaling(sets[[1]], components, index, cutoffs[1], preserved_scaling = if (domain == "311") reference else NULL))
   city_column <- if (domain == "311") "sr_311_in_current_city_scope" else "hex_center_inside_current_austin_full"
   usable_column <- if (domain == "311") "sr_311_poc_coverage_usable" else "demolition_comparison_ready"
   for (i in 1:2) {
@@ -102,13 +102,21 @@ for (domain in c("311", "demolitions")) {
         keep <- events$spatial_status == "mapped_current_city_study_hex" & events$issue_date >= start & events$issue_date <= end
         expected <- as.integer(table(factor(events$hex_id[which(keep)], levels = ids)))
         totals <- as.integer(table(factor(events$hex_id[which(keep & events$is_total_demolition)], levels = ids)))
+        for (total_only in c(FALSE, TRUE)) {
+          included <- which(keep & (!total_only | events$is_total_demolition))
+          units <- tapply(events$reviewed_units[included], factor(events$hex_id[included], levels = ids), sum)
+          units[is.na(units)] <- 0
+          units[!x[[paste0("demo_", window, "_count_available")]]] <- NA_real_
+          field <- paste0("demo_", window, if (total_only) "_total_units" else "_units")
+          eq(x[[field]], as.numeric(units))
+        }
         eq(x[[paste0("demo_", window, "_observed_permits")]], expected)
         eq(x[[paste0("demo_", window, "_observed_total_permits")]], totals)
       }
       usable <- x$demolition_comparison_ready
-      eq(x$demo_recent_density, ifelse(usable, x$demo_latest_24mo / x$area_km2, NA_real_))
-      eq(x$demo_total_recent_density, ifelse(usable, x$demo_total_latest_24mo / x$area_km2, NA_real_))
-      eq(x$demo_trend_positive, ifelse(usable, pmax(log1p(x$demo_latest_24mo) - log1p(x$demo_previous_24mo), 0), NA_real_))
+      eq(x$demo_recent_density, ifelse(usable, x$demo_units_latest_24mo / x$area_km2, NA_real_))
+      eq(x$demo_total_recent_density, ifelse(usable, x$demo_total_units_latest_24mo / x$area_km2, NA_real_))
+      eq(x$demo_trend_positive, ifelse(usable, pmax(log1p(x$demo_units_latest_24mo) - log1p(x$demo_units_previous_24mo), 0), NA_real_))
     }
     eq(sets[[1]][[city_column]], sr_sets[[1]]$sr_311_in_current_city_scope)
   }

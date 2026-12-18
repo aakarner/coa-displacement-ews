@@ -7,21 +7,24 @@ part2_matrix_contract <- function() {
     amenities = list(date = "amenity_analysis_as_of_date", reference = "amenity_scaling_reference_as_of_date",
       scores = list(amenity_change_index = paste0("amenity_", c("cafe", "full_service_restaurant", "drinking_place"), "_score"))),
     sr311 = list(date = "analysis_as_of_date", reference = "sr_311_pressure_index_scaling_reference_as_of_date",
-      scores = list(sr_311_pressure_index = paste0(c("sr_311_smoke_signal_latest_12mo_per_100_units",
-        "sr_311_smoke_signal_latest_12mo_density", "sr_311_smoke_signal_latest_12mo_rate_change_per_100_units"), "_score"))),
+      scores = list(structure_condition = paste0("structure_condition_", c("rate_score","density_score","change_score")),
+                    property_abatement = paste0("property_abatement_", c("rate_score","density_score","change_score")))),
     demolitions = list(date = "analysis_as_of_date", reference = "demolition_pressure_index_scaling_reference_as_of_date",
       scores = list(demolition_pressure_index = paste0(c("demo_recent_density", "demo_trend_positive", "demo_total_recent_density"), "_score"))),
     evictions = list(date = "analysis_as_of_date", reference = "eviction_pressure_index_scaling_reference_as_of_date",
       scores = list(eviction_pressure_index = paste0(c("eviction_latest_12mo_per_100_units",
         "eviction_latest_12mo_rate_change_per_100_units"), "_score"))),
     ownership = list(date = "analysis_as_of_date", reference = "ownership_pressure_index_scaling_reference_as_of_date",
-      scores = list(ownership_pressure_index = paste0(c("pct_corporate_units", "corporate_owned_units_per_km2",
-        "pct_financialized_owner_parcels"), "_score"))))
+      scores = list(ownership_pressure_index = "pct_private_portfolio_50_units_score")))
+}
+
+part2_demolition_context_fields <- function() {
+  c("demo_latest_24mo", "demo_units_latest_24mo", "demo_previous_24mo", "demo_units_previous_24mo")
 }
 
 part2_matrix_indices <- function() {
   c("rent_pressure_citywide_index", "demographic_vulnerability_index", "demolition_pressure_index",
-    "eviction_pressure_index", "sr_311_pressure_index", "ownership_pressure_index", "amenity_change_index")
+    "eviction_pressure_index", "structure_condition", "property_abatement", "ownership_pressure_index", "amenity_change_index")
 }
 
 part2_matrix_order <- function(x, ids, cutoffs, date_column, label) {
@@ -114,17 +117,21 @@ part2_assemble_feature_matrix <- function(domains, support,
   }
   paired$minimum_unit_support <- is.finite(paired$residential_units) & paired$residential_units >= minimum_units
   paired$ownership_comparison_ready <- part2_matrix_flag(domains$ownership, "ownership_comparison_ready")
-  paired$sr_311_poc_coverage_usable <- part2_matrix_flag(domains$sr311, "sr_311_poc_coverage_usable")
+  paired$code_folder_geography_usable <- part2_matrix_flag(domains$sr311, "code_folder_geography_usable")
+  ownership_context <- c("pct_private_portfolio_50_units", "pct_private_portfolio_100_units", "pct_corporate_units", "pct_private_corporate_units")
+  paired[ownership_context] <- domains$ownership[ownership_context]
+  demo_fields <- part2_demolition_context_fields()
+  paired[demo_fields] <- domains$demolitions[demo_fields]
   paired$demolition_comparison_ready <- part2_matrix_flag(domains$demolitions, "demolition_comparison_ready")
   paired$eviction_poc_coverage_usable <- part2_matrix_flag(domains$evictions, "eviction_count_observed")
   paired$amenity_retrospective_usable <- part2_matrix_flag(domains$amenities, "amenity_retrospective_usable")
-  paired$all_seven_indices_available <- rowSums(is.finite(as.matrix(paired[indices]))) == length(indices)
+  paired$all_indices_available <- rowSums(is.finite(as.matrix(paired[indices]))) == length(indices)
   paired$all_required_components_available <- rowSums(as.matrix(
     paired[paste0(indices, "_terms_complete")])) == length(indices)
-  stopifnot(identical(paired$all_seven_indices_available, paired$all_required_components_available))
+  stopifnot(identical(paired$all_indices_available, paired$all_required_components_available))
   gates <- c("in_current_city_scope", "minimum_unit_support", "ownership_comparison_ready",
-    "sr_311_poc_coverage_usable", "demolition_comparison_ready", "eviction_poc_coverage_usable",
-    "amenity_retrospective_usable", "all_seven_indices_available")
+    "code_folder_geography_usable", "demolition_comparison_ready", "eviction_poc_coverage_usable",
+    "amenity_retrospective_usable", "all_indices_available")
   paired$eligible_this_snapshot <- rowSums(as.matrix(paired[gates])) == length(gates)
   earlier <- paired[seq_len(n), , drop = FALSE]
   later <- paired[n + seq_len(n), , drop = FALSE]
@@ -132,7 +139,7 @@ part2_assemble_feature_matrix <- function(domains, support,
   eligibility$in_current_city_scope <- earlier$in_current_city_scope
   eligibility$boundary_straddling_hex <- earlier$boundary_straddling_hex
   reasons <- c("outside_fixed_city", "insufficient_fixed_units", "ownership_support_unusable",
-    "sr311_coverage_unusable", "demolition_coverage_unusable", "eviction_coverage_unusable",
+    "code_folder_geography_unusable", "demolition_coverage_unusable", "eviction_coverage_unusable",
     "amenity_reconstruction_unusable", "missing_required_index")
   fail_columns <- paste0("exclude_", reasons)
   for (i in seq_along(gates)) eligibility[[fail_columns[i]]] <- !earlier[[gates[i]]] | !later[[gates[i]]]

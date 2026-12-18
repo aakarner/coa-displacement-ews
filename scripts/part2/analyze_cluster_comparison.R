@@ -3,17 +3,19 @@ suppressPackageStartupMessages({library(dplyr); library(readr); library(sf)})
 source("R/pipeline.R")
 source("R/part2_feature_matrix.R")
 source("R/part2_clusters.R")
+source("R/eviction_filing_context.R")
 root <- "output/part2/clusters"
 dir.create(root, recursive = TRUE, showWarnings = FALSE)
 dates <- as.Date(c("2025-04-01", "2026-04-01"))
-k <- 7L; labels <- paste0("C", seq_len(k)); features <- part2_matrix_indices()
+source("R/analysis_config.R")
+k <- EWS_CONFIG$amenity_cluster_k; labels <- paste0("C", seq_len(k)); features <- part2_matrix_indices()
 matrix_root <- "output/part2/matrix"
 matrix_manifest_path <- file.path(matrix_root, "part2_matrix_run_manifest.json")
 paired_path <- file.path(matrix_root, "part2_features_paired.rds")
 eligibility_path <- file.path(matrix_root, "part2_eligibility_by_hex.rds")
 matrix_paths <- file.path(matrix_root, paste0("part2_analysis_matrix_", dates, ".rds"))
 cat("Verifying the paired feature contract and preserving existing artifacts...\n")
-verified <- part2_matrix_verify_source(matrix_manifest_path, paired_path, "paired_seven_feature_matrix_complete_v2")
+verified <- part2_matrix_verify_source(matrix_manifest_path, paired_path, "paired_eight_feature_matrix_complete_v2")
 protected <- c(list.files("output", pattern = "[.](rds|csv|json)$", recursive = TRUE, full.names = TRUE),
   list.files("figures", recursive = TRUE, full.names = TRUE))
 protected <- protected[!startsWith(protected, "output/part2/") & !startsWith(protected, "figures/part2/")]
@@ -42,7 +44,7 @@ z <- lapply(inputs, part2_cluster_apply_scaling, scaling = scaling)
 # The minimum-SSE run is the primary solution, with deterministic first-seed ties.
 optimizer_seeds <- 49L + 10000L * (0:19)
 optimizer_fits <- lapply(seq_along(z), function(i) {
-  cat("Fitting", as.character(dates[i]), ": 20 seeded 100-start k=7 solutions...\n")
+  cat("Fitting", as.character(dates[i]), ": 20 seeded 100-start solutions...\n")
   lapply(optimizer_seeds, function(seed) part2_cluster_kmeans(z[[i]], k, seed, nstart = 100L, iter_max = 500L))
 })
 best <- lapply(optimizer_fits, function(fits) fits[[which.min(vapply(fits, function(fit) fit$tot.withinss, numeric(1)))]])
@@ -165,9 +167,10 @@ write_csv(internal, file.path(root, "part2_cluster_internal_diagnostics.csv"))
 # universal observed events in every cell bearing a cluster label.
 domain_paths <- c(evictions = "output/part2/evictions/eviction_features_paired.rds",
   demolitions = "output/part2/demolitions/demolition_features_paired.rds",
-  sr311 = "output/part2/311/311_features_paired.rds", amenities = "output/part2/amenities/amenity_features_paired.rds")
+  structure_condition = file.path(matrix_root,"complaint_counts.rds"),
+  property_abatement = file.path(matrix_root,"complaint_counts.rds"), amenities = "output/part2/amenities/amenity_features_paired.rds")
 domain_fields <- c(evictions = "eviction_cases_latest_12mo", demolitions = "demo_latest_24mo",
-  sr311 = "sr_311_smoke_signal_latest_12mo", amenities = "amenity_recent_opening_events")
+  structure_condition = "structure_condition_recent", property_abatement = "property_abatement_recent", amenities = "amenity_recent_opening_events")
 event_prevalence <- bind_rows(lapply(names(domain_paths), function(domain) {
   x <- readRDS(domain_paths[domain]); date_col <- if (domain == "amenities") "amenity_analysis_as_of_date" else "analysis_as_of_date"
   stopifnot(all(c("hex_id", date_col, domain_fields[domain]) %in% names(x)))
@@ -305,6 +308,19 @@ for (scheme in names(schemes)) {
 }
 all_assignments <- eligibility %>% left_join(assignments, by = "hex_id") %>% mutate(
   assignment_status = if_else(common_comparison_ready, "assigned_common_retrospective_sample", paste0("excluded_", primary_exclusion)))
+filing_totals <- readRDS(domain_paths[["evictions"]])
+for (date in as.character(dates)) {
+  context <- paired[paired$analysis_as_of_date == as.Date(date), ]
+  stopifnot(identical(context$hex_id, all_assignments$hex_id))
+  fields <- c(part2_demolition_context_fields(), "pct_private_portfolio_50_units", "pct_private_portfolio_100_units",
+              "pct_corporate_units", "pct_private_corporate_units")
+  all_assignments[paste0(fields, "_", substr(date, 1, 4))] <- context[fields]
+  snapshot <- filing_totals[filing_totals$analysis_as_of_date == as.Date(date), ]
+  rows <- match(all_assignments$hex_id, snapshot$hex_id)
+  stopifnot(!anyNA(rows))
+  filings <- read_eviction_filing_context(date, all_assignments$hex_id, snapshot$eviction_cases_latest_12mo[rows])
+  all_assignments[paste0(names(filings), "_", substr(date, 1, 4))] <- filings
+}
 stopifnot(identical(all_assignments$hex_id, grid$hex_id),
   all(is.na(all_assignments$cluster_2025[!all_assignments$common_comparison_ready])))
 saveRDS(all_assignments, file.path(root, "part2_cluster_assignments.rds"))
@@ -342,12 +358,13 @@ manifest <- list(schema_version = 2L, status = "historical_cluster_comparison_co
     "All included observations have the full fixed component recipe; no availability-dependent weighting",
     "Rent fallback keeps geographic level fixed across six vintages, not historically harmonized Census boundaries",
     "Signed event rate-change scores use50 for no change; relative composites are not risk probabilities",
-    "k7 is inherited for this proof of concept, not reselected or claimed optimal for both dates",
+    "The eight-cluster count is inherited for this proof of concept, not reselected or claimed optimal for both dates",
     "Refit and random/spatial robustness are descriptive sensitivity checks conditional on existing scoring and2025scaling",
     "Automatically aligned labels and cluster profiles are tentative types, not validated risk categories"),
   runtime = list(R = R.version.string, packages = sapply(c("dplyr", "sf", "cluster", "h3jsr"), function(p) as.character(packageVersion(p)))),
-  inputs = build_file_manifest(c(matrix_manifest_path, matrix_paths, paired_path, eligibility_path, domain_paths,
+  inputs = build_file_manifest(c(matrix_manifest_path, matrix_paths, paired_path, eligibility_path, unique(domain_paths), "R/analysis_config.R",
     "output/hex_grid.rds", "R/pipeline.R", "R/part2_feature_matrix.R", "R/part2_clusters.R",
+    eviction_filing_context_path, "R/eviction_filing_context.R",
     "scripts/part2/analyze_cluster_comparison.R"), require_all = TRUE, hash_files = TRUE),
   outputs = build_file_manifest(list.files(root, full.names = TRUE, pattern = "[.](rds|csv)$"), require_all = TRUE, hash_files = TRUE))
 jsonlite::write_json(manifest, file.path(root, "part2_cluster_run_manifest.json"), auto_unbox = TRUE, pretty = TRUE, na = "null", digits = NA)

@@ -11,6 +11,7 @@ source("R/complaint_streams.R")
 source("R/amenity_scoring.R")
 source("R/part2_feature_matrix.R")
 source("R/current_measurement.R")
+source("R/private_portfolio_ownership.R")
 cutoff <- EWS_CONFIG$analysis_as_of_date
 stopifnot(identical(cutoff, as.Date("2026-04-01")))
 root <- "output/part1/measurement"
@@ -19,6 +20,7 @@ paths <- c(grid = "output/hex_grid.rds", units = "output/corporate_ownership_by_
   rent = "output/part2/acs/acs_rent_source_candidates.rds",
   demographics = "output/part2/acs/2026-04-01/acs_demographics_by_hex.rds",
   ownership = "output/part2/ownership/parcel_ownership_snapshots.rds",
+  portfolio_members = private_portfolio_member_paths(2025L),
   sr311 = "output/part2/311/311_features_paired.rds",
   demolitions = "output/part2/demolitions/demolition_features_paired.rds",
   evictions = "output/part2/evictions/eviction_features_paired.rds",
@@ -26,7 +28,7 @@ paths <- c(grid = "output/hex_grid.rds", units = "output/corporate_ownership_by_
 registry <- data.frame(domain = c("acs", "amenities", "311", "demolitions", "evictions", "ownership_index"),
   stem = c("acs", "amenity", "311", "demolition", "eviction", "ownership"),
   status = c("paired_acs_features_complete_v2", "paired_features_complete", "paired_311_features_complete_v2",
-    "paired_demolition_features_complete_v2", "paired_eviction_features_complete_v2", "paired_ownership_index_complete_v2"))
+    "paired_demolition_unit_features_complete_v3", "paired_eviction_features_complete_v2", "paired_ownership_index_complete_v3"))
 pins <- bind_rows(lapply(seq_len(nrow(registry)), function(i) {
   d <- registry$domain[i]; stem <- registry$stem[i]
   part2_matrix_verify_source(file.path("output/part2", d, paste0(ifelse(d == "ownership_index", d, stem), "_run_manifest.json")),
@@ -51,7 +53,11 @@ for (name in setdiff(names(rent), "hex_id")) acs[[name]] <- rent[[name]]
 acs$analysis_as_of_date <- cutoff
 scaling <- list(acs = acs_fit_scaling(acs, cutoff, 2024L))
 domains <- list(acs = acs_apply_scaling(acs, scaling$acs)$features)
-own <- current_ownership_features(readRDS(paths[["ownership"]]), support)
+parcel_panel <- readRDS(paths[["ownership"]])
+own <- current_ownership_features(parcel_panel, support)
+own$tax_year <- own$ownership_tax_year
+shares <- private_portfolio_shares(subset(parcel_panel, tax_year == 2025L), readRDS(paths[["portfolio_members"]]), FALSE)
+own <- attach_private_portfolio_shares(own, shares, own$ownership_observed_units, own$ownership_current_usable)
 own$analysis_as_of_date <- cutoff
 scaling$ownership <- part2_fit_index_scaling(own, part2_index_components("ownership_pressure_index"), "ownership_pressure_index", cutoff)
 domains$ownership <- part2_apply_index_scaling(own, scaling$ownership)$features
@@ -103,11 +109,7 @@ for (domain in c("sr311", "demolitions", "evictions")) {
   x[[paste0(domain, "_scoring_reference")]] <- cutoff
 }
 contract <- part2_matrix_contract()
-streams <- c("structure_condition", "property_abatement")
-contract$sr311$scores <- setNames(lapply(streams, function(stream) {
-  paste0(stream, c("_rate_score", "_density_score", "_change_score"))
-}), streams)
-indices <- unlist(lapply(contract, function(domain) names(domain$scores)), use.names = FALSE)
+indices <- part2_matrix_indices()
 for (domain in names(contract)) for (index in names(contract[[domain]]$scores)) {
   terms <- contract[[domain]]$scores[[index]]
   expected <- rowMeans(as.matrix(x[terms]))
@@ -143,13 +145,13 @@ after <- build_file_manifest(before$path, require_all = TRUE, hash_files = TRUE)
 stopifnot(identical(before$sha256, after$sha256))
 code <- c("scripts/features/build_current_measurement.R", "R/current_measurement.R", "R/analysis_config.R",
   "R/acs_snapshot_scoring.R", "R/part2_index_scoring.R", "R/part2_event_scoring.R", "R/amenity_scoring.R",
-  "R/ownership_snapshots.R", "R/part2_feature_matrix.R", "R/pipeline.R")
+  "R/ownership_snapshots.R", "R/private_portfolio_ownership.R", "R/part2_feature_matrix.R", "R/pipeline.R")
 manifest <- list(schema_version = 1L, status = "current_measurement_complete_v2", cutoff = as.character(cutoff),
   measurement_version = "complete-components-v2", eligible_cells = sum(x$primary_cluster_eligible),
   rent = "BG reliable across current triplet, else tract across current triplet; no prior-snapshot gate",
-  ownership = "Current-year jointly known parcels, units>=20 and >=95% parcel/unit coverage; no prior-year gate",
-  scoring = "Eight equally weighted indicators, including two City CODE folder streams. Component bounds use current 2026 support. Signed zero change scores 50.",
-  comparison_caution = "Historical comparisons have their own feature specification, paired source support and frozen reference scales.",
+  ownership = "Unscaled share of homes in presumed-private portfolios with 50+ estimated units. Current-year jointly known parcels, units>=20 and >=95% parcel/unit coverage; no prior-year gate",
+  scoring = "Same complete equal-weight recipes as Part2; component bounds estimated on current 2026 domain support; signed zero change=50",
+  comparison_caution = "Part2 uses paired source support and frozen 2025 component/cluster scales; equal formula does not mean identical scores",
   source_products_unchanged = TRUE, inputs = build_file_manifest(unique(normalizePath(c(before$path, code), mustWork = TRUE)), require_all = TRUE, hash_files = TRUE),
   outputs = build_file_manifest(list.files(root, full.names = TRUE, pattern = "[.](csv|rds)$"), require_all = TRUE, hash_files = TRUE))
 jsonlite::write_json(manifest, file.path(root, "current_measurement_manifest.json"), auto_unbox = TRUE, pretty = TRUE, na = "null")

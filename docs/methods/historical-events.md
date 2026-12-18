@@ -1,8 +1,10 @@
-# Historical 311 and demolition inputs for Part 2
+# Historical CODE, 311 and demolition inputs for Part 2
+
+The clustering inputs are structure-condition and property-abatement cases. Each counts City folders by opening date using the 12-month windows below. The 311 files supply geographic coverage, windows, denominators and optional location evidence. A missing or ambiguous request does not disqualify an otherwise usable folder or cell. The selected 311 index remains a diagnostic. See [how the full ledger was checked](../audits/all-code-folder-baseline-2026-11.md).
 
 These two standalone stages reconstruct the selected 311 and residential
 demolition indices for April 1, 2025 and April 1, 2026. They read pinned local
-histories, retain the fixed 7,950-cell audit grid, and write only separate
+histories, retain the fixed 8,031-cell audit grid, and write only separate
 Part 2 outputs. They do not run the eviction build, clusters or Part 3 ML.
 
 ## Exact windows and sources
@@ -30,20 +32,13 @@ does not establish that all complaints have coordinates, that every complaint
 was reported, or that a recorded complaint was a confirmed violation. Invalid
 coordinates and out-of-grid/city records are retained in the audit ledger.
 
-Demolitions use `data/Issued_Construction_Permits_20260401.csv`, with the
-existing residential-demolition selection and unique permit IDs. Issuance is
-not proof of a completed demolition. The third index component counts the
-subset whose description matches `total\s+demo` case-insensitively; it is not
-the number of all demolition permits across residential and commercial uses.
-Duplicate conflicts and missing identifiers/dates are checked explicitly;
-description-missing and classification-difference QA are retained. The source
-contract ends April 1, 2026, even though the latest qualifying issue date is
-March 31. The source file is checksum-pinned.
+Demolitions use the City’s issued construction permits through April 1, 2026. Each qualifying building permit counts once. The work class must be demolition. The detailed permit classes 645–648 cover one-family through multifamily dwellings. An explicit dwelling in the demolition description also qualifies, including a multifamily building listed under commercial class 649. The description can override the class when it identifies an accessory or commercial target. A garage apartment or other accessory dwelling qualifies, as does a house demolished together with a garage. A stand-alone garage, pool or shed does not qualify. Generic structures outside classes 645–648 require evidence of residential use.
+
+Plumbing permits contribute no additional events. The source audit identifies linked plumbing permits by matching their master permit number to the building permit’s project ID. Distinct building permits keep distinct counts, including on a shared site. Issuance records authorization. A single permit can authorize multiple buildings or units. The total-demolition component uses the existing case-insensitive description match for `total\s+demo`. The all-row audit records the selection reason for each source row.
 
 ## Fixed geography and coverage
 
-Both streams use the existing City of Austin FULL-purpose boundary snapshot
-dated April 29, 2026. Among the 7,950 grid cells, 6,196 have their representative
+Both streams use the April 29 Austin full-purpose boundary plus the June 1, 2026 Dog’s Head annexation. Among the 8,031 grid cells, 6,283 have their representative
 points inside that fixed boundary. Qualifying events must also have coordinates
 inside the exact current FULL boundary. Events outside the grid or in city
 slivers whose cell centers lie outside remain explicit exclusions. These
@@ -91,11 +86,9 @@ The corrected 311 index averages three required components with fixed equal weig
    two thirds of this composite measures current activity, not three
    independent signals.
 
-The demolition index averages recent residential-demolition permit density,
-`max(log(1 + recent permits) - log(1 + previous permits), 0)`, and recent
-total-demolition-description permit density.
+The demolition index sums the reviewed estimate of existing dwellings on each qualifying permit. Its three components are recent units per square kilometer, `max(log(1 + recent units) - log(1 + previous units), 0)`, and recent units per square kilometer on permits whose descriptions identify total demolition. Both 24-month windows retain raw permit counts alongside the estimated units. Each estimate and its evidence are recorded in the April 2026 permit ledger (local `config/demolition_permit_unit_weights_20260401.csv`).
 
-Unchanged components retain their earlier-observed 1st/99th percentile bounds
+Demolition components use the 1st/99th percentiles of the revised 2025 distribution at both dates. Other unchanged components retain their earlier-observed 1st/99th percentile bounds
 (R quantile type 7), applied at both dates. The new signed rate change uses
 `B=q99(abs(2025 rate change))`, symmetric clipping at +/-B and zero change
 anchored at 50 on a 0–100 score. B=0 yields neutral 50 for observed values and
@@ -106,7 +99,7 @@ The 311 raw rates are **not** subjected to the
 extra post-index cap found in the legacy current-feature output.
 
 A usable zero means no qualifying mapped source events were observed, not no
-displacement, unsafe housing or complaints. The final common seven-feature
+displacement, unsafe housing or complaints. The final common eight-feature
 clustering sample still must intersect residential eligibility, ownership and
 eviction coverage, and feature availability at both dates.
 

@@ -16,7 +16,7 @@ paired_path <- "output/part2/matrix/part2_features_paired.rds"
 cluster_manifest_path <- "output/part2/clusters/part2_cluster_run_manifest.json"
 script_path <- "scripts/part2/visualize_cluster_comparison.R"
 input_paths <- c(assignment_path, profile_path, grid_path, eligibility_path, paired_path,
-  cluster_manifest_path, script_path, "R/pipeline.R")
+  "config/part2_cluster_interpretation.json", "output/part2/clusters/part2_cluster_models.rds", cluster_manifest_path, script_path, "R/pipeline.R")
 before <- build_file_manifest(input_paths, require_all = TRUE, hash_files = TRUE)
 
 assignments <- readRDS(assignment_path)
@@ -26,7 +26,7 @@ eligibility <- readRDS(eligibility_path)
 paired <- readRDS(paired_path)
 cluster_manifest <- jsonlite::read_json(cluster_manifest_path, simplifyVector = TRUE)
 cluster_columns <- c("cluster_2025", "cluster_2026_fixed", "cluster_2026_refit_aligned")
-cluster_levels <- paste0("C", 1:7)
+cluster_levels <- paste0("C", seq_len(cluster_manifest$k))
 solution_levels <- c("baseline_2025", "fixed_2026", "refit_2026_aligned")
 solution_labels <- c(baseline_2025 = "2025 baseline\nOriginal cluster definitions",
   fixed_2026 = "2026 fixed assignment\nUnchanged 2025 definitions",
@@ -36,8 +36,8 @@ feature_labels <- c(
   demographic_vulnerability_index = "Demographic\nvulnerability",
   demolition_pressure_index = "Demolition\nactivity",
   eviction_pressure_index = "Recorded\neviction filings",
-  sr_311_pressure_index = "Selected\n311 calls",
-  ownership_pressure_index = "Corporate\nownership",
+  structure_condition = "Structure\ncondition", property_abatement = "Property\nabatement",
+  ownership_pressure_index = "Large private\nportfolios",
   amenity_change_index = "Amenity\nopenings")
 
 stopifnot(nrow(grid) == grid_contract()$grid_cells, is.integer(grid$hex_id),
@@ -81,8 +81,13 @@ stopifnot(all(eligible$moved_fixed == (eligible$cluster_2025 != eligible$cluster
   is.numeric(profiles$mean_z), all(is.finite(profiles$mean_z) | is.na(profiles$mean_z)),
   all(is.finite(profiles$mean_z[profiles$solution != "fixed_2026"])))
 
-palette <- c(C1 = "#0072B2", C2 = "#E69F00", C3 = "#009E73", C4 = "#D55E00",
-  C5 = "#CC79A7", C6 = "#56B4E9", C7 = "#332288")
+review <- jsonlite::fromJSON("config/part2_cluster_interpretation.json")
+mapping <- review$clusters[match(cluster_levels, review$clusters$cluster), ]
+stopifnot(identical(mapping$cluster, cluster_levels),
+  identical(review$baseline_centers_sha256, digest::digest(
+    readRDS("output/part2/clusters/part2_cluster_models.rds")$baseline$centers, algo = "sha256")))
+palette <- setNames(mapping$map_color, cluster_levels)
+short_labels <- setNames(mapping$short_label, cluster_levels)
 excluded_label <- "Excluded city cell"
 map_palette <- c(palette, setNames("#D9DEE3", excluded_label))
 ink <- "#172B4D"; secondary <- "#52606D"
@@ -112,11 +117,11 @@ stopifnot(nrow(map_data) == grid_contract()$city_center_cells * 3L)
 maps <- ggplot(map_data) +
   geom_sf(aes(fill = map_class), color = NA, linewidth = 0) +
   facet_wrap(vars(solution), nrow = 1, labeller = as_labeller(solution_labels)) +
-  scale_fill_manual(values = map_palette, breaks = names(map_palette), drop = FALSE, name = NULL) +
+  scale_fill_manual(values = map_palette, breaks = names(map_palette), labels = c(short_labels, excluded_label), drop = FALSE, name = NULL) +
   coord_sf(datum = NA, expand = FALSE) + base_theme +
   theme(axis.text = element_blank(), axis.title = element_blank(), axis.ticks = element_blank(),
     panel.spacing = grid::unit(1.2, "lines"), legend.position = "bottom", legend.key.height = grid::unit(4, "mm")) +
-  guides(fill = guide_legend(nrow = 1, override.aes = list(color = NA))) +
+  guides(fill = guide_legend(nrow = 2, override.aes = list(color = NA))) +
   labs(title = "One year of new data: unchanged definitions versus a new fit",
     subtitle = paste0(sample_text, " at April 1, 2025 and April 1, 2026. Colors identify clusters, not a risk ranking."),
     caption = paste0("Gray: ", format(excluded_count, big.mark = ","), " fixed City-center cells excluded from the paired sample. Whole-hex geometry is held fixed.\n",
@@ -139,7 +144,7 @@ transition_plot <- ggplot(transitions, aes(x = later, y = baseline)) +
   scale_color_identity() +
   scale_fill_gradient(low = "#F2F6FA", high = "#155A88", limits = c(0, 1),
     labels = scales::label_percent(accuracy = 1), name = "Share of\n2025 cluster") +
-  scale_x_discrete(drop = FALSE, position = "top") + scale_y_discrete(drop = FALSE) +
+  scale_x_discrete(labels = function(x) stringr::str_wrap(short_labels[x], 11), drop = FALSE, position = "top") + scale_y_discrete(labels = short_labels, drop = FALSE) +
   coord_fixed() + base_theme + theme(axis.text = element_text(color = ink, size = 11),
     axis.title = element_text(color = secondary), legend.position = "right") +
   labs(title = "Where cells move under unchanged cluster definitions",
@@ -160,14 +165,14 @@ profile_plot <- ggplot(profiles, aes(x = feature, y = cluster)) +
   scale_color_identity() +
   scale_fill_gradient2(low = "#2166AC", mid = "#FAFAFA", high = "#B35806", midpoint = 0,
     limits = c(-color_limit, color_limit), na.value = "#D9DEE3", name = "2025 standard-\ndeviation units") +
-  scale_x_discrete(labels = feature_labels, drop = FALSE) + scale_y_discrete(drop = FALSE) +
+  scale_x_discrete(labels = feature_labels, drop = FALSE) + scale_y_discrete(labels = short_labels, drop = FALSE) +
   base_theme + theme(axis.text.x = element_text(color = secondary, size = 9, angle = 40, hjust = 1),
     axis.text.y = element_text(color = ink, size = 10),
     panel.spacing = grid::unit(1.25, "lines"), legend.position = "bottom") +
   labs(title = "How cluster profiles compare on the same 2025 scale",
-    subtitle = "Baseline centers, 2026 fixed-group means, and aligned 2026 refit centers. All seven indices use 2025 mean/SD standardization.",
+    subtitle = "Baseline centers, 2026 fixed-group means, and aligned 2026 refit centers. All eight indices use 2025 mean/SD standardization.",
     x = NULL, y = NULL,
-    caption = "0 is the 2025 sample average; positive/negative values are above/below that average. Colors here show feature values, not cluster identity.\nC1–C7 are neutral labels from this corrected fit, not risk ranks or the earlier fit's cluster meanings. Each cell contributes equally.\nAll indices require complete fixed recipes at both dates. Rent uses one reliable block-group or tract level across all six vintages.\nProfiles describe the covered paired subset, not individual displacement; matching refit labels does not make the cluster definitions identical.")
+    caption = "0 is the 2025 sample average; positive/negative values are above/below that average. Colors here show feature values, not cluster identity.\nThe labels describe the 2025 profiles. Each geographic cell contributes equally.\nAll indices require complete fixed recipes at both dates. Rent uses one reliable block-group or tract level across all six vintages.\nProfiles describe the covered paired subset, not individual displacement; matching refit labels does not make the cluster definitions identical.")
 
 dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 figure_paths <- file.path(figure_dir, c("part2_cluster_comparison_maps.png", "part2_cluster_transition_heatmap.png", "part2_cluster_profile_heatmap.png"))
@@ -178,7 +183,7 @@ for (i in seq_along(plots)) {
     units = "in", dpi = 200, bg = "white", limitsize = TRUE)
 }
 palette_path <- file.path(figure_dir, "part2_cluster_palette.csv")
-write_csv(data.frame(cluster = cluster_levels, color = unname(palette), meaning = "neutral cluster identity; not ordered risk"), palette_path)
+write_csv(data.frame(cluster = cluster_levels, color = unname(palette), profile = mapping$profile, meaning = "neutral cluster identity; not ordered risk"), palette_path)
 transition_path <- file.path(figure_dir, "part2_cluster_transition_plot_data.csv")
 write_csv(select(transitions, cluster_2025, cluster_2026_fixed, hexes, baseline_cluster_hexes, row_share), transition_path)
 after <- build_file_manifest(input_paths, require_all = TRUE, hash_files = TRUE)

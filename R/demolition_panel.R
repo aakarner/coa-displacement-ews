@@ -15,11 +15,70 @@ demolition_required_columns <- c(
   "Issued Date",
   "Latitude",
   "Longitude",
-  "Jurisdiction"
+  "Jurisdiction", "Permit Type", "Permit Class", "Project ID", "Master Permit Num", "Description"
 )
 
 normalize_demolition_text <- function(x) {
   stringr::str_to_upper(stringr::str_squish(as.character(x)))
+}
+
+# Select the structure that the permit authorizes for removal. Project names and
+# address fields frequently refer to the surrounding apartment complex or home.
+demolition_selection <- function(raw) {
+  stopifnot(all(demolition_required_columns %in% names(raw)))
+  norm <- function(column) normalize_demolition_text(dplyr::coalesce(as.character(raw[[column]]), ""))
+  desc <- norm("Description")
+  # Strip standard notices, proposed replacement uses and locational clauses.
+  scope <- sub("THE BUILDING SHALL NOT BE DEMOLISHED.*", "", desc, perl = TRUE)
+  scope <- sub("\\b(TO MAKE (WAY|ROOM) FOR|TO ALLOW FOR|TO (BUILD|CONSTRUCT)|FOR (A |THE )?NEW (HOME|HOUSE|SFR|APARTMENT)|TO BE REPLACED (WITH|BY))\\b.*", "", scope, perl = TRUE)
+  scope <- sub("\\b(AT|BEHIND|ADJACENT TO|IN REAR OF|AT REAR OF|IN BACK OF|IN FRONT OF|IN THE (BACK|REAR) OF|AT THE (REAR|BACK) OF|ATTACHE[DS] TO|ASSOCIATED WITH|LOCATED (AT|ON)|SHARED BY|ON EXISTING|IN (A |AN |THE )?(EXISTING |MULTIPLE BUILDING )?(?=(MULTI[ -]?FAMILY|APARTMENT|SFR))) (THE |AN? )?(EXISTING )?.*", "", scope, perl = TRUE)
+  scope <- sub("\\b(POOL|GARAGE|PERGOLA|SHED|PARKING|BALCONY)(?! APARTMENT| APT)([^.;]{0,60}) (IN|ON|FOR|OF) (THE |AN? )?(EXISTING )?(MULTI[ -]?FAMILY|APARTMENTS?|FOURPLEX|HOUSE|SFR|RESIDENCE)\\b", "\\1", scope, perl = TRUE)
+  scope <- sub("\\b((PRIMARY |EXISTING |MAIN )?(HOUSE|HOME|RESIDENCE|SF[ -]?RES|SFR) (WILL REMAIN|TO REMAIN|TO BE RELOCATED|WILL NOT BE DEMOLISHED)|NO HOME IS ON PROPERTY|REVISION-WAS APPROVED FOR THE HOUSE).*", "", scope, perl = TRUE)
+  scope <- gsub("\\b(POOL|PUMP|GREEN|BOAT|WELL|CLUB|BATH|DOG|PLAY|TREE|FIELD|CONTROL|ICE|STORAGE|EQUIPMENT)[ -]?HOUSES?\\b|HOME DEPOT|FUNERAL HOME", " OUTBUILDING ", scope, perl = TRUE)
+  dwelling_terms <- paste(c("S[ ./-]?F[ ./-]?RS?", "SF[ -]?RES", "RESIDENCES?", "HOUSES?", "HOMES?",
+    "GUESTHOUSES?", "DWELLINGS?", "ADUS?", "APARTMENTS?", "APTS?", "DUPLEX(ES)?", "TRIPLEX(ES)?",
+    "(FOUR|4)[ -]?PLEX(ES)?", "QUAD(RA)?PLEX(ES)?", "CONDO(MINIUM)?S?", "TOWN(HOMES?|HOUSES?)",
+    "MULTI[ -]?(FAMILY|UNIT)", "MFR", "MF[- ]?[2356]?", "SINGLE[ -]?FAM(ILY)?", "TWO[ -]?FAMILY",
+    "SECONDARY (LIVING |HOUSING )?UNIT", "RESIDENTIAL (BUILDING|STRUCTURE|UNIT)"), collapse = "|")
+  accessory_terms <- paste(c("ACCESS[A-Z]* (BUILD[A-Z]*|BLDG|STRUCT[A-Z]*|SHED)", "ACC(Y|ESS)?[ .-]+(BLDG|STRUCT[A-Z]*)",
+    "ACCESSORY", "GARAG[A-Z]*", "CAR[ -]?PORTS?", "SHEDS?", "POOLS?", "INGROUND", "SWIMMING", "STORAGE",
+    "OUT[ -]?(BUILDINGS?|HOUSES?)", "PORCH(ES)?", "DECKS?", "PATIOS?", "PERGOLAS?", "CABANAS?", "BARNS?",
+    "GAZEBOS?", "DOCKS?", "FENCES?", "PAVILIONS?", "STABLES?", "SPAS?", "HOT TUB", "OUT(SIDE|DOOR) KITCHEN",
+    "WORK[ -]?SHOPS?", "BALCON(Y|IES)", "PARKING", "SPORTS? COURT", "TENNIS", "RETAINING WALL"), collapse = "|")
+  # Remove nominal site qualifiers (e.g. "multifamily pool") before matching
+  # target types. A separately mentioned dwelling on the same permit survives.
+  scope <- gsub(paste0("\\b(",dwelling_terms,")( COMPLEX)?(['’]S)?[ -]+(DETACHED |ATTACHED )?(",
+    accessory_terms,")\\b(?! (APARTMENT|APT|DWELLING))"), " OUTBUILDING ", scope, perl = TRUE)
+  home <- grepl(paste0("\\b(", dwelling_terms, ")\\b"), scope, perl = TRUE)
+  accessory <- grepl(paste0("\\b(", accessory_terms, ")\\b"), scope, perl = TRUE)
+  nonhousing <- grepl("\\b(CHURCH|WORSHIP[A-Z]*|RESTAURANT|RETAIL|WAREHOUSE|COMMERCIAL|SCHOOL|OFFICE|MOTEL|HOTEL|LAUNDRY|MAINTENANCE|LEASING|BUSINESS|STORE|SHOWROOM)\\b", scope, perl = TRUE)
+  detail <- norm("Permit Class")
+  housing_class <- grepl("^[RC] *- *(645|646|647|648)\\b", detail)
+  residential <- norm("Permit Class Mapped") == "RESIDENTIAL"
+  # Outside residential and detailed housing classes, recover explicit housing
+  # demolition only. A commercial building at an apartment site can mislead.
+  bp <- norm("Permit Type") == "BP"
+  pp <- norm("Permit Type") == "PP"
+  parent_ids <- norm("Project ID")[bp & norm("Project ID") != ""]
+  # These scopes identify the housing use as historical, retained or separate.
+  # Identifiers refer to the checksum-pinned issued permit extract.
+  reviewed_exclusion <- norm("Permit Num") %in% c("2010-064573 BP", "2010-058628 BP",
+    "2018-166002 BP", "2024-077883 BP", "2011-000304 BP", "2024-147432 BP",
+    "2009-136515 BP", "2010-084473 BP")
+  reason <- dplyr::case_when(
+    norm("Work Class") != "DEMOLITION" ~ "other_work",
+    pp & norm("Master Permit Num") %in% parent_ids ~ "linked_plumbing",
+    !bp ~ "other_trade",
+    grepl("RELOCATION", detail) ~ "relocation",
+    reviewed_exclusion ~ "reviewed_other_target",
+    home ~ "dwelling_description",
+    accessory ~ "accessory_only",
+    nonhousing ~ "nonhousing_description",
+    housing_class ~ "dwelling_class",
+    residential ~ "unresolved_residential_structure",
+    TRUE ~ "other_class")
+  tibble::tibble(selection_reason = reason, selected_dwelling = reason %in%
+    c("dwelling_class", "dwelling_description"))
 }
 
 parse_demolition_date <- function(x) {
@@ -153,7 +212,8 @@ prepare_residential_demolition_permits <- function(
     stop("panel_years must contain valid years.", call. = FALSE)
   }
 
-  selected <- raw_permits %>%
+  selection <- demolition_selection(raw_permits)
+  selected <- dplyr::bind_cols(raw_permits, selection) %>%
     dplyr::mutate(
       source_row_id = dplyr::row_number(),
       permit_id = normalize_demolition_text(.data[["Permit Num"]]),
@@ -167,9 +227,7 @@ prepare_residential_demolition_permits <- function(
       is_demolition = normalize_demolition_text(
         .data[["Work Class"]]
       ) == "DEMOLITION",
-      is_residential = normalize_demolition_text(
-        .data[["Permit Class Mapped"]]
-      ) == "RESIDENTIAL",
+      is_residential = .data$selected_dwelling,
       permit_id_missing = is.na(.data$permit_id) | .data$permit_id == "",
       issue_date_missing = is.na(.data$issue_date),
       valid_coordinates =
@@ -212,6 +270,7 @@ prepare_residential_demolition_permits <- function(
     )
 
   list(
+    selection = selection,
     selected = selected,
     duplicate_groups = duplicate_groups,
     deduplicated = deduplicated,

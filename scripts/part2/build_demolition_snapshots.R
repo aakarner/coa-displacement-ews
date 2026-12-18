@@ -14,9 +14,6 @@ source("R/part2_demolitions.R")
 source("R/part2_event_scoring.R")
 
 output_root <- "output/part2/demolitions"
-# Load before any overwrite; v1 and v2 both preserve unchanged baseline bounds.
-preserved_scaling_path <- file.path(output_root, "2025-04-01", "demolition_scaling.rds")
-preserved_scaling <- if (file.exists(preserved_scaling_path)) readRDS(preserved_scaling_path) else NULL
 raw_path <- "data/Issued_Construction_Permits_20260401.csv"
 grid_path <- "output/hex_grid.rds"
 boundary_path <- "data/study_jurisdictions_dogs_head.geojson"
@@ -27,7 +24,8 @@ raw_expected_sha256 <- "841940499a2866279d5dbf092f97914255e15240f68b76cec297ea72
 cutoffs <- as.Date(c("2025-04-01", "2026-04-01"))
 components <- c("demo_recent_density", "demo_trend_positive", "demo_total_recent_density")
 index_name <- "demolition_pressure_index"
-required <- c(raw_path, grid_path, boundary_path, coverage_config_path)
+unit_ledger_path <- "config/demolition_permit_unit_weights_20260401.csv"
+required <- c(unit_ledger_path, raw_path, grid_path, boundary_path, coverage_config_path)
 if (!all(file.exists(required))) stop("Missing local demolition input: ", paste(required[!file.exists(required)], collapse = ", "))
 if (!identical(digest::digest(file = raw_path, algo = "sha256"), raw_expected_sha256)) {
   stop("Demolition source checksum differs from the reviewed April 2026 extract.", call. = FALSE)
@@ -54,6 +52,8 @@ if (sum(city$reference$hex_center_inside_current_austin_full) != grid_contract()
 }
 cat("Preparing unique issued residential demolition permits...\n")
 prepared <- part2_prepare_demolitions(raw, source_end)
+weights <- read_csv(unit_ledger_path, col_types = cols(.default = col_character(), reviewed_units = col_double()))
+prepared$events <- attach_reviewed_demolition_units(prepared$events, weights)
 prepared$source_qa <- bind_rows(prepared$source_qa, tibble::tibble(
   metric = "eligible_permits_missing_description",
   value = sum(is.na(prepared$events$Description) | !nzchar(trimws(prepared$events$Description)))))
@@ -85,11 +85,11 @@ for (i in seq_along(cutoffs)) {
   coverage <- part2_demolition_window_coverage(hex_grid, context, windows, city$reference, source_start, source_end)
   features <- part2_demolition_features(hex_grid, assigned, coverage, windows)
   features$hex_id <- hex_grid$hex_id[match(features$hex_id, as.character(hex_grid$hex_id))]
-  if (is.null(scaling)) scaling <- part2_fit_event_scaling(features, components, index_name, cutoffs[[1]], preserved_scaling = preserved_scaling)
+  if (is.null(scaling)) scaling <- part2_fit_event_scaling(features, components, index_name, cutoffs[[1]] )
   scored <- part2_apply_event_scaling(features, scaling)
   features <- scored$features
   features$demolition_scaling_reference_as_of_date <- cutoffs[[1]]
-  features$demolition_scaling_mode <- if (i == 1L && !is.null(preserved_scaling)) "preserved_earlier_bounds" else if (i == 1L) "fit_this_vintage" else "frozen_reference"
+  features$demolition_scaling_mode <- if (i == 1L) "fit_this_vintage" else "frozen_reference"
   if (any(!is.na(features[[index_name]][!features$demolition_comparison_ready])) ||
       any(!is.finite(features[[index_name]][features$demolition_comparison_ready]))) {
     stop("Demolition score does not respect the full-window coverage mask.")
@@ -110,6 +110,7 @@ for (i in seq_along(cutoffs)) {
   period_qa <- events %>% filter(event_window != "outside") %>%
     group_by(analysis_as_of_date, event_window) %>% summarise(
       source_unique_permits = n(),
+      source_estimated_units = sum(reviewed_units),
       source_total_demolition_permits = sum(is_total_demolition),
       source_permits_missing_description = sum(is.na(Description) | !nzchar(trimws(Description))),
       invalid_coordinate_permits = sum(!valid_coordinates),
@@ -132,6 +133,8 @@ for (i in seq_along(cutoffs)) {
     comparison_ready_hexes = sum(features$demolition_comparison_ready),
     covered_zero_recent_hexes = sum(features$demo_latest_24mo == 0, na.rm = TRUE),
     recent_available_permits = sum(features$demo_latest_24mo, na.rm = TRUE),
+    recent_available_estimated_units = sum(features$demo_units_latest_24mo, na.rm = TRUE),
+    previous_available_estimated_units = sum(features$demo_units_previous_24mo, na.rm = TRUE),
     previous_available_permits = sum(features$demo_previous_24mo, na.rm = TRUE),
     score_min = min(features[[index_name]], na.rm = TRUE), score_max = max(features[[index_name]], na.rm = TRUE))
   features_by_date[[i]] <- features
@@ -144,7 +147,8 @@ write_csv(paired, file.path(output_root, "demolition_features_paired.csv"))
 write_csv(bind_rows(coverage_by_date), file.path(output_root, "demolition_window_coverage_paired.csv"))
 write_csv(bind_rows(summary_by_date), file.path(output_root, "demolition_snapshot_summary.csv"))
 write_csv(bind_rows(window_qa), file.path(output_root, "demolition_window_event_qa.csv"))
-measures <- c(components, index_name, "demo_latest_24mo", "demo_previous_24mo", "demo_total_latest_24mo", "demo_total_previous_24mo")
+measures <- c(components, index_name, "demo_latest_24mo", "demo_previous_24mo", "demo_total_latest_24mo", "demo_total_previous_24mo",
+  "demo_units_latest_24mo", "demo_units_previous_24mo", "demo_total_units_latest_24mo", "demo_total_units_previous_24mo")
 changes <- inner_join(select(features_by_date[[1]], hex_id, demolition_comparison_ready, all_of(measures)),
   select(features_by_date[[2]], hex_id, demolition_comparison_ready, all_of(measures)),
   by = "hex_id", suffix = c("_2025", "_2026"))
@@ -157,14 +161,15 @@ changes$demolition_change_direction <- case_when(!changes$demolition_change_avai
 write_csv(changes, file.path(output_root, "demolition_feature_changes_by_hex.csv"))
 code_paths <- c("R/demolition_panel.R", "R/demolition_coverage_history.R", "R/part2_demolitions.R",
   "R/part2_event_scoring.R", "scripts/part2/build_demolition_snapshots.R")
-manifest <- list(schema_version = 2L, status = "paired_demolition_features_complete_v2",
+manifest <- list(schema_version = 3L, status = "paired_demolition_unit_features_complete_v3",
   generated_at_utc = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
   cutoffs = as.character(cutoffs), source_observed_start = as.character(source_start), source_observed_end = as.character(source_end),
-  retrospective = TRUE, permit_definition = "unique issued residential demolition permit; not proof of completed demolition",
+  retrospective = TRUE, permit_definition = "unique issued building permit for demolition of a dwelling, including multifamily and dwelling-plus-accessory projects",
+  weighting = "Reviewed existing dwelling units authorized for demolition per permit, with permit counts retained alongside units",
   total_demolition_definition = "Description matches total whitespace demo; missing description is unclassified, not verified non-total demolition",
   coverage = "Current FULL point+center study mask, historical FULL/LTD/2MILE continuous rolling-interval source coverage",
   denominator = "Canonical full-hex square kilometers; boundary-straddling densities are not city-clipped densities",
-  scoring = "Fixed equal thirds; reviewed earlier p1/p99 component bounds retained and frozen across dates; all three components required, unknown is never zero.",
+  scoring = "Fixed equal thirds; earlier p1/p99 component bounds fitted to reviewed dwelling units on selected permits and frozen across dates; all three components required, unknown is never zero.",
   measurement_version = "fixed_components_v2",
   component_missing_policy = "all_components_required_fixed_equal_weights",
   inputs = build_file_manifest(c(required, coverage_config$local_path, code_paths), require_all = TRUE, hash_files = TRUE),

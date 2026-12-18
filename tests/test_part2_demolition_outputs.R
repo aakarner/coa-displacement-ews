@@ -4,7 +4,7 @@ suppressPackageStartupMessages({library(dplyr); library(sf); library(readr)})
 source("R/part2_event_scoring.R")
 root <- "output/part2/demolitions"
 manifest <- jsonlite::read_json(file.path(root, "demolition_run_manifest.json"), simplifyVector = FALSE)
-stopifnot(identical(manifest$status, "paired_demolition_features_complete_v2"), isTRUE(manifest$retrospective))
+stopifnot(identical(manifest$status, "paired_demolition_unit_features_complete_v3"), isTRUE(manifest$retrospective))
 checks <- 0L
 for (entry in c(manifest$inputs, manifest$outputs)) {
   stopifnot(file.exists(entry$path), identical(digest::digest(file = entry$path, algo = "sha256"), entry$sha256))
@@ -58,7 +58,7 @@ for (i in seq_along(cutoffs)) {
   features[[i]] <- x; scaling[[i]] <- s
 }
 stopifnot(identical(scaling[[1]], scaling[[2]]))
-expected_scaling <- part2_fit_event_scaling(features[[1]], components, "demolition_pressure_index", cutoffs[[1]], preserved_scaling = scaling[[1]])
+expected_scaling <- part2_fit_event_scaling(features[[1]], components, "demolition_pressure_index", cutoffs[[1]])
 stopifnot(identical(scaling[[1]], expected_scaling))
 paired <- readRDS(file.path(root, "demolition_features_paired.rds"))
 stopifnot(identical(paired, bind_rows(features)),

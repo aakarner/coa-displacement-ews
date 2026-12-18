@@ -5,7 +5,7 @@ suppressPackageStartupMessages({library(dplyr); library(readr); library(sf)})
 # No production cluster helper is sourced: preprocessing, distances, label
 # correspondence, ARI, transition counts, and optimizer replay are independent.
 audit_permutations <- local({
-  values <- seq_len(7L); result <- matrix(0L, nrow = factorial(7L), ncol = 7L)
+  values <- seq_len(8L); result <- matrix(0L, nrow = factorial(8L), ncol = 8L)
   for (r in seq_len(nrow(result))) {
     result[r, ] <- values
     if (r == nrow(result)) break
@@ -14,7 +14,7 @@ audit_permutations <- local({
     temporary <- values[pivot]; values[pivot] <- values[swap]; values[swap] <- temporary
     tail <- seq.int(pivot + 1L, length(values)); values[tail] <- rev(values[tail])
   }
-  stopifnot(nrow(unique(result)) == factorial(7L))
+  stopifnot(nrow(unique(result)) == factorial(8L))
   result
 })
 audit_ari <- function(a, b) {
@@ -27,8 +27,8 @@ audit_ari <- function(a, b) {
   chance <- first * second / combinations(n); upper <- (first + second) / 2
   if (upper == chance) 1 else (observed - chance) / (upper - chance)
 }
-audit_alignment <- function(reference, candidate, k = 7L) {
-  stopifnot(k == 7L, length(reference) == length(candidate), length(reference) > 0L)
+audit_alignment <- function(reference, candidate, k = 8L) {
+  stopifnot(k == 8L, length(reference) == length(candidate), length(reference) > 0L)
   labels <- paste0("C", seq_len(k))
   overlap <- table(reference = factor(reference, levels = labels), candidate = factor(candidate, levels = labels))
   lookup <- cbind(as.vector(audit_permutations), rep(seq_len(k), each = nrow(audit_permutations)))
@@ -41,7 +41,7 @@ audit_alignment <- function(reference, candidate, k = 7L) {
     match_share = max(objectives) / length(reference), optimal_permutation_count = length(best),
     tie_break_policy = "lexicographically_smallest_candidate_to_reference_label_permutation")
 }
-audit_transitions <- function(from, to, k = 7L) {
+audit_transitions <- function(from, to, k = 8L) {
   stopifnot(length(from) == length(to)); labels <- paste0("C", seq_len(k))
   # Explicit cell indicators avoid relying on production tabulation/order code.
   result <- do.call(rbind, lapply(labels, function(a) do.call(rbind, lapply(labels, function(b) {
@@ -54,7 +54,7 @@ audit_transitions <- function(from, to, k = 7L) {
   rownames(result) <- NULL
   result
 }
-audit_kmeans <- function(z, k = 7L, seed) {
+audit_kmeans <- function(z, k = 8L, seed) {
   set.seed(seed, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
   fit <- stats::kmeans(z, centers = k, iter.max = 500L, nstart = 100L, algorithm = "Lloyd")
   rownames(fit$centers) <- paste0("C", seq_len(k))
@@ -78,7 +78,7 @@ manifest <- jsonlite::read_json(file.path(root, "part2_cluster_run_manifest.json
 stopifnot(identical(manifest$status, "historical_cluster_comparison_complete_v2"),
   isTRUE(manifest$retrospective_reconstruction), isTRUE(manifest$ml_work_paused),
   isTRUE(manifest$canonical_part1_unchanged), identical(manifest$risk_ranking, FALSE),
-  manifest$existing_artifacts_preserved > 0L, manifest$audit_hexes == grid_contract()$grid_cells, manifest$common_hexes > 7L)
+  manifest$existing_artifacts_preserved > 0L, manifest$audit_hexes == grid_contract()$grid_cells, manifest$common_hexes > 8L)
 verify_files(bind_rows(manifest$inputs, manifest$outputs))
 before <- readRDS(file.path(root, "existing_artifacts_before.rds"))
 after <- read_csv_output("existing_artifacts_preservation_after.csv")
@@ -95,28 +95,57 @@ matrix_verified <- read_csv_output("matrix_source_hash_verification.csv")
 stopifnot(all(matrix_verified$verified))
 verify_files(matrix_verified)
 matrix_manifest <- jsonlite::read_json("output/part2/matrix/part2_matrix_run_manifest.json", simplifyVector = TRUE)
-stopifnot(matrix_manifest$status == "paired_seven_feature_matrix_complete_v2")
+stopifnot(matrix_manifest$status == "paired_eight_feature_matrix_complete_v2")
 verify_files(bind_rows(matrix_manifest$inputs, matrix_manifest$outputs))
 upstream_verified <- read_csv("output/part2/matrix/part2_source_hash_verification.csv", show_col_types = FALSE)
 stopifnot(all(upstream_verified$verified), any(grepl("/data/raw_acs/", upstream_verified$path, fixed = TRUE)),
   any(grepl("/data/raw_311/", upstream_verified$path, fixed = TRUE)))
 verify_files(upstream_verified)
 
-dates <- as.Date(c("2025-04-01", "2026-04-01")); labels <- paste0("C", 1:7)
+dates <- as.Date(c("2025-04-01", "2026-04-01")); labels <- paste0("C", 1:8)
 features <- c("rent_pressure_citywide_index", "demographic_vulnerability_index", "demolition_pressure_index",
-  "eviction_pressure_index", "sr_311_pressure_index", "ownership_pressure_index", "amenity_change_index")
+  "eviction_pressure_index", "structure_condition", "property_abatement", "ownership_pressure_index", "amenity_change_index")
 grid <- readRDS("output/hex_grid.rds")
 eligibility <- readRDS("output/part2/matrix/part2_eligibility_by_hex.rds")
 paired <- readRDS("output/part2/matrix/part2_features_paired.rds")
 inputs <- lapply(dates, function(date) readRDS(file.path("output/part2/matrix", paste0("part2_analysis_matrix_", date, ".rds"))))
 model <- readRDS(file.path(root, "part2_cluster_models.rds"))
 all_assignments <- readRDS(file.path(root, "part2_cluster_assignments.rds"))
+filing_context <- read.csv("output/eviction_filing_context/filing_shares_by_hex.csv")
+filing_domain <- readRDS("output/part2/evictions/eviction_features_paired.rds")
+current_assignments <- read.csv("output/part1/baseline_cluster_assignments.csv")
+context_columns <- character()
+filing_fields <- c("eviction_cases_latest_12mo", "eviction_detected_repeat_cases_latest_12mo",
+  "eviction_ambiguous_cases_latest_12mo", "eviction_detected_repeat_share_latest_12mo",
+  "eviction_ambiguous_share_latest_12mo")
+for (day in as.character(dates)) {
+  context <- filing_context[filing_context$cutoff == day, ]
+  observed <- filing_domain[filing_domain$analysis_as_of_date == day, ]
+  count <- observed$eviction_cases_latest_12mo[match(context$hex_id, observed$hex_id)]
+  stopifnot(!anyDuplicated(context$hex_id), setequal(context$hex_id, all_assignments$hex_id))
+  expect_equal(context$eviction_cases_latest_12mo, count)
+  for (group in c("detected_repeat", "ambiguous")) {
+    numerator <- context[[paste0("eviction_",group,"_cases_latest_12mo")]]
+    share <- context[[paste0("eviction_",group,"_share_latest_12mo")]]
+    stopifnot(identical(is.na(count), is.na(numerator)),
+              all(numerator[count == 0 & !is.na(count)] == 0))
+    expect_equal(share, ifelse(count > 0, numerator/count, NA_real_))
+  }
+  for (field in filing_fields) {
+    column <- paste0(field,"_",substr(day,1,4))
+    stopifnot(column %in% names(all_assignments), field %in% names(context))
+    expect_equal(all_assignments[[column]], context[[field]][match(all_assignments$hex_id, context$hex_id)])
+    context_columns <- c(context_columns, column)
+    if (day == "2026-04-01") expect_equal(current_assignments[[field]],
+                 context[[field]][match(current_assignments$hex_id, context$hex_id)])
+  }
+}
 ids <- inputs[[1]]$hex_id; n <- length(ids)
-stopifnot(n > 7L, n == manifest$common_hexes, n == matrix_manifest$common_eligible_hexes,
+stopifnot(n > 8L, n == manifest$common_hexes, n == matrix_manifest$common_eligible_hexes,
   is.integer(ids), !anyDuplicated(ids), identical(ids, inputs[[2]]$hex_id),
   identical(model$schema_version, "part2-historical-clusters-v2"),
   identical(model$measurement_version, "part2-fixed-components-v2"),
-  identical(model$training_hex_ids, ids), identical(model$features, features), identical(model$dates, dates), model$k == 7L,
+  identical(model$training_hex_ids, ids), identical(model$features, features), identical(model$dates, dates), model$k == 8L,
   isTRUE(model$baseline_is_distinct_from_part1), identical(model$risk_ranking, FALSE),
   identical(model$later_scaling, "frozen_2025_means_and_sample_standard_deviations"),
   identical(eligibility$hex_id, grid$hex_id), identical(all_assignments$hex_id, grid$hex_id),
@@ -131,20 +160,43 @@ component_contract <- list(
   demographic_vulnerability_index = paste0("acs_score_", c("low_income", "renters", "poverty", "rent_burden", "low_college")),
   demolition_pressure_index = paste0(c("demo_recent_density", "demo_trend_positive", "demo_total_recent_density"), "_score"),
   eviction_pressure_index = paste0(c("eviction_latest_12mo_per_100_units", "eviction_latest_12mo_rate_change_per_100_units"), "_score"),
-  sr_311_pressure_index = paste0(c("sr_311_smoke_signal_latest_12mo_per_100_units", "sr_311_smoke_signal_latest_12mo_density",
-    "sr_311_smoke_signal_latest_12mo_rate_change_per_100_units"), "_score"),
-  ownership_pressure_index = paste0(c("pct_corporate_units", "corporate_owned_units_per_km2", "pct_financialized_owner_parcels"), "_score"),
+  structure_condition = paste0("structure_condition_", c("rate_score","density_score","change_score")),
+  property_abatement = paste0("property_abatement_", c("rate_score","density_score","change_score")),
+  ownership_pressure_index = "pct_private_portfolio_50_units_score",
   amenity_change_index = paste0("amenity_", c("cafe", "full_service_restaurant", "drinking_place"), "_score"))
 component_sources <- c(rent_pressure_citywide_index = "output/part2/acs/acs_features_paired.rds",
   demographic_vulnerability_index = "output/part2/acs/acs_features_paired.rds",
   demolition_pressure_index = "output/part2/demolitions/demolition_features_paired.rds",
   eviction_pressure_index = "output/part2/evictions/eviction_features_paired.rds",
-  sr_311_pressure_index = "output/part2/311/311_features_paired.rds",
+  structure_condition = "output/part2/311/311_features_paired.rds",
+  property_abatement = "output/part2/311/311_features_paired.rds",
   ownership_pressure_index = "output/part2/ownership_index/ownership_features_paired.rds",
   amenity_change_index = "output/part2/amenities/amenity_features_paired.rds")
+demolition_source <- readRDS(component_sources[["demolition_pressure_index"]])
+for (date in as.character(dates)) {
+  counts <- demolition_source[demolition_source$analysis_as_of_date == as.Date(date), ]
+  stopifnot(identical(counts$hex_id, all_assignments$hex_id))
+  for (field in c("demo_latest_24mo","demo_units_latest_24mo","demo_previous_24mo","demo_units_previous_24mo")) {
+    column <- paste0(field, "_", substr(date, 1, 4))
+    stopifnot(column %in% names(all_assignments), identical(all_assignments[[column]], counts[[field]]))
+    context_columns <- c(context_columns, column)
+  }
+}
+ownership_source <- readRDS(component_sources[["ownership_pressure_index"]])
+for (date in as.character(dates)) {
+  observed <- ownership_source[ownership_source$analysis_as_of_date == as.Date(date), ]
+  stopifnot(identical(observed$hex_id, all_assignments$hex_id))
+  for (field in c("pct_private_portfolio_50_units","pct_private_portfolio_100_units","pct_corporate_units","pct_private_corporate_units")){
+    column <- paste0(field,"_",substr(date,1,4))
+    stopifnot(column %in% names(all_assignments),identical(all_assignments[[column]],observed[[field]]))
+    context_columns <- c(context_columns,column)
+  }
+}
 stopifnot(identical(names(component_contract), features))
+source("tests/complaint_stream_reference.R")
+complaints <- audit_complaint_streams(readRDS(component_sources[["structure_condition"]]))
 for (index in features) {
-  x <- readRDS(component_sources[[index]])
+  x <- if (index %in% c("structure_condition", "property_abatement")) complaints else readRDS(component_sources[[index]])
   date_field <- if (index == "amenity_change_index") "amenity_analysis_as_of_date" else "analysis_as_of_date"
   keys <- paste(x$hex_id, x[[date_field]])
   wanted <- paste(paired$hex_id, paired$analysis_as_of_date)
@@ -160,11 +212,10 @@ for (index in features) {
   expected_signature <- unname(apply(is.finite(scores), 1L, function(row) paste(as.integer(row), collapse = "")))
   stopifnot(identical(paired[[paste0(index, "_availability_signature")]], expected_signature),
     all(count[paired$common_comparison_ready] == ncol(scores)))
-  if (index %in% c("eviction_pressure_index", "sr_311_pressure_index")) {
-    recent_column <- if (index == "eviction_pressure_index") "eviction_cases_latest_12mo" else "sr_311_smoke_signal_latest_12mo"
-    previous_column <- if (index == "eviction_pressure_index") "eviction_cases_previous_12mo" else "sr_311_smoke_signal_previous_12mo"
-    change_column <- if (index == "eviction_pressure_index") "eviction_latest_12mo_rate_change_per_100_units" else
-      "sr_311_smoke_signal_latest_12mo_rate_change_per_100_units"
+  if (index == "eviction_pressure_index") {
+    recent_column <- "eviction_cases_latest_12mo"
+    previous_column <- "eviction_cases_previous_12mo"
+    change_column <- "eviction_latest_12mo_rate_change_per_100_units"
     keep <- paired$common_comparison_ready
     stopifnot(all(paired$residential_units[keep] >= 20))
     expected_change <- 100 * (x[[recent_column]][keep] - x[[previous_column]][keep]) / paired$residential_units[keep]
@@ -200,9 +251,10 @@ stopifnot(identical(acs$acs_rent_source_geography, expected_level),
   all(acs$acs_vulnerability_complete[paired$common_comparison_ready]))
 expect_equal(acs$acs_rent_complete, paired$rent_pressure_citywide_index_terms_available == 3L)
 expect_equal(acs$acs_vulnerability_complete, paired$demographic_vulnerability_index_terms_available == 5L)
-new_fields <- setdiff(names(all_assignments), c(names(eligibility), "assignment_status"))
+# Raw counts follow source coverage even where another domain excludes the hex.
+cluster_fields <- setdiff(names(all_assignments), c(names(eligibility), context_columns, "assignment_status"))
 excluded <- !all_assignments$common_comparison_ready
-stopifnot(all(vapply(all_assignments[excluded, new_fields], function(x) all(is.na(x)), logical(1))),
+stopifnot(all(vapply(all_assignments[excluded, cluster_fields], function(x) all(is.na(x)), logical(1))),
   all(all_assignments$assignment_status[!excluded] == "assigned_common_retrospective_sample"),
   all(all_assignments$assignment_status[excluded] == paste0("excluded_", eligibility$primary_exclusion[excluded])))
 assignments <- all_assignments[match(ids, all_assignments$hex_id), ]
@@ -222,8 +274,8 @@ expect_equal(model$scaling$scale, sample_sd)
 stopifnot(identical(model$scaling$features, features), model$scaling$reference_date == dates[1],
   model$scaling$training_n == n, model$scaling$scale_definition == "sample_standard_deviation_n_minus_1")
 z <- lapply(raw, function(x) sweep(sweep(x, 2, center, "-"), 2, sample_sd, "/"))
-expect_equal(colMeans(z[[1]]), rep(0, 7))
-expect_equal(apply(z[[1]], 2, sd), rep(1, 7))
+expect_equal(colMeans(z[[1]]), rep(0, 8))
+expect_equal(apply(z[[1]], 2, sd), rep(1, 8))
 # Equivalent SD arithmetic differs by a few machine-epsilon units. Validate it
 # independently above, then use the saved binary parameters for exact seeded
 # optimizer replay; otherwise tied-SSE starts can choose a label permutation.
@@ -232,7 +284,7 @@ expect_equal(stored_z, z)
 z <- stored_z
 manual_assignment <- function(x, centers) {
   stopifnot(identical(rownames(centers), labels), identical(colnames(centers), features))
-  distances <- sapply(seq_len(7), function(j) sqrt(rowSums((x - matrix(centers[j, ], nrow(x), 7, byrow = TRUE))^2)))
+  distances <- sapply(seq_len(8), function(j) sqrt(rowSums((x - matrix(centers[j, ], nrow(x), 8, byrow = TRUE))^2)))
   first <- max.col(-distances, ties.method = "first")
   nearest <- distances[cbind(seq_len(nrow(x)), first)]
   second <- apply(distances, 1, function(values) sort(values)[2])
@@ -270,7 +322,7 @@ for (i in 1:2) {
     expect_equal(qa$tot_withinss, fit$tot.withinss)
     expect_equal(qa$relative_excess_withinss, fit$tot.withinss / best$tot.withinss - 1)
     expect_equal(qa$adjusted_rand, audit_ari(best$cluster, fit$cluster))
-    alignment <- audit_alignment(best$cluster, fit$cluster, 7)
+    alignment <- audit_alignment(best$cluster, fit$cluster, 8)
     expect_equal(qa$matched_share, alignment$match_share)
     expect_equal(qa$optimal_label_permutations, alignment$optimal_permutation_count)
     expected_warnings <- paste(fit$warnings, collapse = " | ")
@@ -279,7 +331,7 @@ for (i in 1:2) {
         is.na(qa$fitting_warnings) || qa$fitting_warnings == "")
   }
   # Independently replay the chosen 100-start seed at each date.
-  replay <- audit_kmeans(z[[i]], k = 7L, seed = best$seed)
+  replay <- audit_kmeans(z[[i]], k = 8L, seed = best$seed)
   expect_equal(replay$centers, best$centers)
   stopifnot(identical(replay$cluster, best$cluster))
 }
@@ -302,7 +354,7 @@ for (i in 1:2) {
     identical(assignments[[if (i == 1L) "far_from_baseline_2025" else "far_from_baseline_2026"]],
       observed$distance > unname(distance_thresholds[match(observed$cluster, labels)])))
 }
-alignment <- audit_alignment(fixed$cluster, refit$cluster, k = 7L)
+alignment <- audit_alignment(fixed$cluster, refit$cluster, k = 8L)
 stopifnot(identical(alignment, model$alignment),
   identical(assignments$cluster_2026_refit_aligned, alignment$aligned_cluster),
   identical(manual_assignment(z[[2]], model$later_refit_aligned_centers)$cluster, alignment$aligned_cluster),
@@ -316,10 +368,10 @@ comparison_pairs <- list(temporal_fixed = list(baseline$cluster, fixed$cluster),
 transitions <- read_csv_output("part2_cluster_transitions.csv")
 comparison_summary <- read_csv_output("part2_cluster_comparison_summary.csv")
 recovery <- read_csv_output("part2_cluster_recovery.csv")
-stopifnot(nrow(transitions) == 147L, nrow(comparison_summary) == 3L, nrow(recovery) == 21L)
+stopifnot(nrow(transitions) == 192L, nrow(comparison_summary) == 3L, nrow(recovery) == 24L)
 for (comparison in names(comparison_pairs)) {
   pair <- comparison_pairs[[comparison]]
-  expected <- audit_transitions(pair[[1]], pair[[2]], 7L)
+  expected <- audit_transitions(pair[[1]], pair[[2]], 8L)
   observed <- transitions[transitions$comparison == comparison, names(expected)]
   expect_equal(observed, expected)
   stopifnot(sum(observed$hexes) == n)
@@ -342,11 +394,11 @@ changed_terms <- unname(rowSums(!as.matrix(availability)) > 0L)
 stopifnot(identical(assignments$any_changed_term_availability, changed_terms))
 availability_transitions <- read_csv_output("part2_cluster_transitions_by_availability.csv")
 availability_qa <- read_csv_output("part2_cluster_component_availability_qa.csv")
-stopifnot(nrow(availability_transitions) == 98L, nrow(availability_qa) >= 1L,
+stopifnot(nrow(availability_transitions) == 128L, nrow(availability_qa) >= 1L,
   !any(changed_terms), all(availability_qa$hexes[availability_qa$any_changed_term_availability %in% TRUE] == 0L))
 for (changed in c(FALSE, TRUE)) {
   keep <- changed_terms == changed
-  expected <- audit_transitions(baseline$cluster[keep], fixed$cluster[keep], k = 7L)
+  expected <- audit_transitions(baseline$cluster[keep], fixed$cluster[keep], k = 8L)
   expect_equal(availability_transitions[availability_transitions$any_changed_term_availability == changed, names(expected)], expected)
   qa <- availability_qa[availability_qa$any_changed_term_availability == changed, ]
   if (any(keep)) {
@@ -361,14 +413,14 @@ for (changed in c(FALSE, TRUE)) {
 }
 groups <- list(baseline_2025 = baseline$cluster, fixed_2026 = fixed$cluster, refit_2026_aligned = alignment$aligned_cluster)
 profiles <- read_csv_output("part2_cluster_profiles_long.csv")
-stopifnot(nrow(profiles) == 147L, !anyDuplicated(profiles[c("solution", "cluster", "feature")]))
+stopifnot(nrow(profiles) == 192L, !anyDuplicated(profiles[c("solution", "cluster", "feature")]))
 for (solution in names(groups)) for (label in labels) {
   i <- if (solution == "baseline_2025") 1L else 2L
   keep <- groups[[solution]] == label
   p <- profiles[profiles$solution == solution & profiles$cluster == label, ]; p <- p[match(features, p$feature), ]
-  expect_equal(p$n_hexes, rep(sum(keep), 7)); expect_equal(p$fixed_residential_units, rep(sum(unit_weights[keep]), 7))
-  expect_equal(p$mean_index, if (any(keep)) colMeans(raw[[i]][keep, , drop = FALSE]) else rep(NA_real_, 7))
-  expect_equal(p$mean_z, if (any(keep)) colMeans(z[[i]][keep, , drop = FALSE]) else rep(NA_real_, 7))
+  expect_equal(p$n_hexes, rep(sum(keep), 8)); expect_equal(p$fixed_residential_units, rep(sum(unit_weights[keep]), 8))
+  expect_equal(p$mean_index, if (any(keep)) colMeans(raw[[i]][keep, , drop = FALSE]) else rep(NA_real_, 8))
+  expect_equal(p$mean_z, if (any(keep)) colMeans(z[[i]][keep, , drop = FALSE]) else rep(NA_real_, 8))
 }
 dz <- z[[2]] - z[[1]]
 expect_equal(assignments$feature_shift_distance, sqrt(rowSums(dz^2)))
@@ -376,7 +428,7 @@ largest <- max.col(abs(dz), ties.method = "first")
 stopifnot(identical(assignments$largest_standardized_change_feature, features[largest]))
 expect_equal(assignments$largest_standardized_change, dz[cbind(seq_len(n), largest)])
 contributions <- read_csv_output("part2_transition_feature_contributions.csv")
-stopifnot(nrow(contributions) == sum(assignments$moved_fixed) * 7L,
+stopifnot(nrow(contributions) == sum(assignments$moved_fixed) * 8L,
   setequal(unique(contributions$hex_id), ids[assignments$moved_fixed]),
   !anyDuplicated(contributions[c("hex_id", "feature")]),
   all(is.na(assignments$boundary_crossing_top_feature[!assignments$moved_fixed])))
@@ -396,14 +448,15 @@ for (row in which(assignments$moved_fixed)) {
 # Observed amenity totals count overlapping hex-event catchment links, not unique
 # openings. Other domains assign the retained events to disjoint hexes.
 prevalence <- read_csv_output("part2_cluster_observed_event_prevalence.csv")
-stopifnot(nrow(prevalence) == 84L, "count_sum_definition" %in% names(prevalence))
+stopifnot(nrow(prevalence) == 120L, "count_sum_definition" %in% names(prevalence))
 domain_paths <- c(evictions = "output/part2/evictions/eviction_features_paired.rds",
   demolitions = "output/part2/demolitions/demolition_features_paired.rds",
-  sr311 = "output/part2/311/311_features_paired.rds", amenities = "output/part2/amenities/amenity_features_paired.rds")
+  structure_condition = component_sources[["structure_condition"]],
+  property_abatement = component_sources[["property_abatement"]], amenities = "output/part2/amenities/amenity_features_paired.rds")
 domain_fields <- c(evictions = "eviction_cases_latest_12mo", demolitions = "demo_latest_24mo",
-  sr311 = "sr_311_smoke_signal_latest_12mo", amenities = "amenity_recent_opening_events")
+  structure_condition = "structure_condition_recent", property_abatement = "property_abatement_recent", amenities = "amenity_recent_opening_events")
 for (domain in names(domain_paths)) {
-  source <- readRDS(domain_paths[[domain]])
+  source <- if (domain %in% c("structure_condition", "property_abatement")) complaints else readRDS(domain_paths[[domain]])
   date_column <- if (domain == "amenities") "amenity_analysis_as_of_date" else "analysis_as_of_date"
   expected_definition <- if (domain == "amenities") "hex_event_exposure_links_within_800m_not_unique_openings" else "disjoint_hex_mapped_events"
   for (solution in names(groups)) {
@@ -429,7 +482,7 @@ replicates <- read_csv_output("part2_cluster_resampling_replicates.csv")
 cluster_replicates <- read_csv_output("part2_cluster_heldout_cluster_replicates.csv")
 stopifnot(!anyDuplicated(memberships[c("scheme", "replicate", "hex_id")]),
   !anyDuplicated(cell_replicates[c("scheme", "replicate", "analysis_as_of_date", "hex_id")]),
-  nrow(replicates) == 140L, nrow(cluster_replicates) == 980L)
+  nrow(replicates) == 140L, nrow(cluster_replicates) == 1120L)
 parent_blocks <- h3jsr::get_parent(as.character(grid$h3_index[match(ids, grid$hex_id)]), res = 7L)
 schemes <- c("random_hex", "h3_parent_r7")
 for (s in seq_along(schemes)) {
@@ -471,10 +524,10 @@ for (s in seq_along(schemes)) {
         expect_equal(cq$jaccard, if (any(a | b)) sum(a & b) / sum(a | b) else NA_real_)
       }
       if (r == 1L) {
-        fit <- audit_kmeans(z[[i]][train, , drop = FALSE], k = 7L,
+        fit <- audit_kmeans(z[[i]][train, , drop = FALSE], k = 8L,
           seed = 2000000L + 10000L * s + 100L * r + i)
         prediction <- manual_assignment(z[[i]], fit$centers)$cluster
-        training_mapping <- audit_alignment(reference[train], prediction[train], k = 7L)
+        training_mapping <- audit_alignment(reference[train], prediction[train], k = 8L)
         aligned <- training_mapping$mapping$aligned_cluster[match(prediction, training_mapping$mapping$candidate_cluster)]
         stopifnot(identical(aligned[holdout], c$resampled_cluster))
         expect_equal(q$training_matched_share, training_mapping$match_share)

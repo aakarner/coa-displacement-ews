@@ -120,12 +120,11 @@ baseline_vars <- c(
   "demographic_vulnerability_index",
   "demolition_pressure_index",
   "eviction_pressure_index",
-  "ownership_pressure_index",
-  "structure_condition",
-  "property_abatement"
+  "ownership_pressure_index"
 )
 amenity_var <- "amenity_change_index"
-all_vars <- c(baseline_vars, amenity_var)
+baseline_vars <- c(baseline_vars,"structure_condition","property_abatement")
+all_vars <- c(baseline_vars,amenity_var)
 feature_dictionary <- read_csv(
   project_path("config", "feature_dictionary.csv"),
   show_col_types = FALSE
@@ -916,7 +915,7 @@ feature_labels <- c(
   eviction_pressure_index = "Eviction pressure",
   structure_condition = "Structure condition",
   property_abatement = "Property abatement",
-  ownership_pressure_index = "Corporate ownership pressure",
+  ownership_pressure_index = "Large private portfolios (50+ units)",
   amenity_change_index = "Amenity pressure"
 )
 feature_means <- vapply(analysis_data[all_vars], mean, numeric(1))

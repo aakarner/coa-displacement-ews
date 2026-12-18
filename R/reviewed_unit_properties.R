@@ -5,7 +5,9 @@ read_reviewed_unit_properties <- function(path = "config/residential_unit_proper
   stopifnot(identical(x$schema_version, 1L), length(x$projects) > 0L)
   if (identical(path, "config/residential_unit_property_reviews.json")) {
     for (home_path in c("config/manufactured_home_property_reviews.json",
-                        "config/residual_property_reviews.json")) {
+                        "config/residual_property_reviews.json",
+                        "config/north_bluff_property_reviews.json",
+                        "config/costar_inventory_property_reviews.json")) {
       homes <- jsonlite::read_json(home_path, simplifyVector = FALSE)
       stopifnot(identical(homes$schema_version, 1L))
       x$projects <- c(x$projects, homes$projects)
@@ -41,6 +43,12 @@ read_reviewed_unit_properties <- function(path = "config/residential_unit_proper
     if (!is.null(r$supplement)) stopifnot(length(r$parcel_ids) == 1L,
       identical(r$supplement$parcel_id, r$parcel_ids[[1]]),
       identical(r$supplement$source_county, r$source_county))
+    if (!is.null(r$allocation_weights)) {
+      w <- unlist(r$allocation_weights)
+      stopifnot(setequal(names(w), unlist(r$parcel_ids)), !anyDuplicated(names(w)),
+        all(is.finite(w)), all(w >= 0), abs(sum(w) - 1) < 1e-9,
+        !is.null(r$expected_previous_units), is.finite(r$expected_previous_units))
+    }
   }
   if (!is.null(x$ownership_snapshot_path)) {
     owner_rows <- read_reviewed_owner_files(x$ownership_snapshot_path)
@@ -136,7 +144,10 @@ apply_reviewed_unit_properties <- function(promoted, reviews, grid,
     if (any(promoted$county_unit_exclude_from_unit_universe[i] %in% TRUE))
       stop("Reviewed project includes an excluded appraisal account: ", r$review_id)
     before <- sum(promoted$promoted_units[i])
-    weights <- if (!is.null(r$supplement)) 1 else promoted$promoted_units[i] / before
+    if (!is.null(r$expected_previous_units) && abs(before - r$expected_previous_units) > 1e-7)
+      stop("Reviewed previous inventory changed: ", r$review_id)
+    weights <- if (!is.null(r$allocation_weights)) unlist(r$allocation_weights)[promoted$parcel_id[i]] else
+      if (!is.null(r$supplement)) 1 else promoted$promoted_units[i] / before
     if (any(!is.finite(weights)) || abs(sum(weights) - 1) > 1e-9)
       stop("Reviewed count lacks a valid existing allocation: ", r$review_id)
     status <- if (is.null(r$count_status)) "reviewed_direct_count" else r$count_status

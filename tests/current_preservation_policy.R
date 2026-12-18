@@ -81,6 +81,29 @@ current_preservation_entries <- function(entries) {
       "figures/10_hex_grid_city_boundary.pdf")
     replaced <- replaced | p %in% grid_products
   }
+  # The isolated CoStar overlay is refreshable after production rebuilds. Its
+  # current manifest must pin the approved baseline and every consumed input.
+  # Release only declared generated leaf products, never dated repair/audit
+  # archives, source evidence, or other outputs beneath the same directory.
+  costar_manifest_path <- "output/costar_context/manifest.json"
+  if (file.exists(costar_manifest_path) && file.exists("config/costar_location_reviews.json")) {
+    overlay <- jsonlite::read_json(costar_manifest_path, simplifyVector = TRUE)
+    stopifnot(identical(overlay$schema_version,"costar-context-v1"),
+      isTRUE(overlay$protected_outputs_unchanged),
+      identical(overlay$config$output_dir,"output/costar_context"))
+    for (pins in list(overlay$input_sha256,overlay$protected_sha256)) {
+      stopifnot(length(pins)>0L)
+      for (path in names(pins)) stopifnot(file.exists(path),
+        identical(digest::digest(file=path,algo="sha256"),pins[[path]]))
+    }
+    generated <- c("cell_context.rds","cell_context.csv","property_quarters.rds","property_quarters.csv",
+      "property_hex_crosswalk.rds","property_hex_crosswalk.csv","manifest.json","coverage_summary.csv",
+      "conflicting_records.csv","quarter_coverage.csv","support_sensitivity.csv","intake_summary.csv",
+      "parcel_link_audit.csv","geocode_audit.csv","location_review_audit.csv","unresolved_location_properties.csv",
+      "asking_yoy_property_pairs.csv","asking_qoq_property_pairs.csv","effective_yoy_property_pairs.csv",
+      "inventory_review_queue.csv","coverage_by_cluster.csv","verification.json","context_map.html")
+    replaced <- replaced | p %in% file.path("output/costar_context",generated)
+  }
   # Decision 0021 rebuilds these grid-dependent stages. Pin their current
   # products to the before/after receipts from the matching expanded-grid run.
   refreshed <- grepl(paste0("^output/(amenity_source_(audit|candidates)|appraisal_|",

@@ -111,6 +111,7 @@ list(
     high_risk_island_review_inputs,
     c(
       "config/high_risk_island_parameters.csv",
+      "R/demolition_panel.R",
       "data/Issued_Construction_Permits_20260401.csv",
       "data/austin_land_use_inventory_202607.csv",
       "data/neighborhood_reporting_areas.geojson",

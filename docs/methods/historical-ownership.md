@@ -120,26 +120,11 @@ below the screen remain inspectable; select `comparison_ready` for screened
 comparisons. Common-support densities and shares describe the observed cohort,
 not an imputed full-cell estimate.
 
-This source-snapshot stage does not calculate the normalized `ownership_pressure_index`.
-The separate downstream index stage below now performs that calculation.
-Cross-vintage transformation rules and the final cluster sample must be chosen
-with the other historical smoke signals.
+## Paired ownership smoke signal
 
-## Separate paired-index stage
+The production signal is the percentage of observed homes in presumed-private portfolios with at least 50 estimated units across the Austin EWS footprint. The filing-enriched LandlordMapper reconstruction sizes portfolios separately in each appraisal year and sector. Public titles, documented public–private partnerships and unresolved holdings receive separate classifications. The 2024 filing archive became available after the April 2025 cutoff, making the first snapshot retrospective. [Portfolio reconstruction](../../scripts/reviews/landlord_portfolios/README.md)
 
-`scripts/part2/build_ownership_index.R` verifies the existing snapshot manifest
-and its recursively pinned files, then scores the three selected common-support
-components for 2024/2025 (mapped to April 2025/2026 cutoffs). Corporate-unit and
-financialized-parcel shares are percentages; coverage measures are proportions.
-Corporate shares/densities use common units, while financialized share uses
-common parcels. The original 20-common-unit and 95%-unit/parcel-coverage screen
-is retained. Inputs outside it are missing, not zero.
-
-The earlier component 1st/99th-percentile bounds are frozen for the later
-snapshot. The resulting index is the mean of its three 0–100 scores. All
-3,227 screened cells have all three components at both dates; this is not the
-final seven-feature sample. Full-support unknowns and bounds, common-support
-coverage, and source-variant sensitivity flags remain alongside the scores.
+The index stage joins those portfolio memberships to the same jointly observed parcels at both dates. A hex requires at least 20 common units and 95% unit and parcel coverage. Each observed unit stays in the denominator, including units without a qualifying private link. Outside the coverage screen the percentage is missing. The observed percentage enters subsequent feature standardization directly. Corporate unit share, private corporate unit share and the 100-unit private threshold are available on the same denominator.
 
 Outputs go only to `output/part2/ownership_index/`; the original snapshot
 directory and its manifest are verified unchanged. Reproduce with

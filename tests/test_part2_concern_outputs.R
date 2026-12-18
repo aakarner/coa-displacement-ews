@@ -54,8 +54,9 @@ before_hashes <- vapply(local_inputs, digest::digest, character(1), file = TRUE,
 # their numerical order is not used to calculate either rank or direction.
 approved_profile_rank <- c(
   "Lower measured pressure" = 1L,
-  "Selected 311 activity and vulnerability" = 2L,
-  "Corporate ownership concentration and vulnerability" = 2L,
+  "Property abatement complaints" = 2L,
+  "Structure-condition complaints and vulnerability" = 2L,
+  "Large private portfolios and vulnerability" = 2L,
   "Demolition concentration" = 3L,
   "Higher and rising rents, lower vulnerability" = 1L,
   "Eviction filing concentration" = 4L,
@@ -63,12 +64,12 @@ approved_profile_rank <- c(
 tier_names <- c("Low", "Moderate", "High", "Very high")
 mapping <- config$clusters
 check(!anyDuplicated(mapping$profile) && setequal(mapping$profile, names(approved_profile_rank)),
-  "exactly seven approved substantive profiles")
+  "exactly eight approved substantive profiles")
 approved_rank <- setNames(unname(approved_profile_rank[mapping$profile]), mapping$cluster)
 cluster_for <- setNames(mapping$cluster, mapping$profile)
 low_cluster <- cluster_for[["Lower measured pressure"]]
-request_cluster <- cluster_for[["Selected 311 activity and vulnerability"]]
-ownership_cluster <- cluster_for[["Corporate ownership concentration and vulnerability"]]
+request_cluster <- cluster_for[["Structure-condition complaints and vulnerability"]]
+ownership_cluster <- cluster_for[["Large private portfolios and vulnerability"]]
 demolition_cluster <- cluster_for[["Demolition concentration"]]
 rent_cluster <- cluster_for[["Higher and rising rents, lower vulnerability"]]
 eviction_cluster <- cluster_for[["Eviction filing concentration"]]
@@ -76,10 +77,10 @@ amenity_cluster <- cluster_for[["Nearby amenity activity"]]
 check(config$schema_version == 1L && config$measurement_version == "part2-fixed-components-v2",
   "reviewed mapping uses corrected measurement contract")
 check(model$schema_version == "part2-historical-clusters-v2" &&
-  model$measurement_version == config$measurement_version && model$k == 7L,
-  "corrected seven-cluster model")
+  model$measurement_version == config$measurement_version && model$k == 8L,
+  "corrected eight-cluster model")
 check(!anyDuplicated(mapping$cluster) && setequal(mapping$cluster, names(approved_rank)) &&
-  setequal(mapping$cluster, rownames(model$baseline$centers)), "exactly seven reviewed cluster identities")
+  setequal(mapping$cluster, rownames(model$baseline$centers)), "exactly eight reviewed cluster identities")
 equal(mapping$concern_rank, approved_rank[mapping$cluster], "approved human category ranks", 0)
 equal(mapping$concern, tier_names[approved_rank[mapping$cluster]], "approved human category names", 0)
 check(all(nzchar(mapping$profile)) && all(nzchar(mapping$rationale)) && nzchar(config$rationale),
@@ -95,7 +96,7 @@ check(manifest$status == "qualitative_concern_interpretation_complete" &&
   identical(manifest$mapping_rationale, config$rationale) && length(manifest$limitations) >= 4L,
   "interpretation completion and substantive-review limitations")
 check(cluster_manifest$status == "historical_cluster_comparison_complete_v2" &&
-  matrix_manifest$status == "paired_seven_feature_matrix_complete_v2", "corrected upstream source runs")
+  matrix_manifest$status == "paired_eight_feature_matrix_complete_v2", "corrected upstream source runs")
 
 # The interpretation is additive: it must not change any source column or row.
 check(identical(assignments$hex_id, source_assignments$hex_id) && is.integer(assignments$hex_id) &&
@@ -263,9 +264,10 @@ check(all(unit_support$higher_share + unit_support$lower_share <= unit_support$m
 baseline_clusters <- x$cluster_2025
 centers <- model$baseline$centers
 signal_features <- setdiff(model$features, "demographic_vulnerability_index")
-check(all(centers[low_cluster, signal_features] < 0), "Lower-pressure six signal indices below their baseline means")
-check(which.max(centers[, "sr_311_pressure_index"]) == match(request_cluster, rownames(centers)) &&
+check(all(centers[low_cluster, signal_features] < 0), "Lower-pressure seven signal indices below their baseline means")
+check(which.max(centers[, "structure_condition"]) == match(request_cluster, rownames(centers)) &&
   centers[request_cluster, "demographic_vulnerability_index"] > 0, "Selected-request activity and vulnerability anchor")
+check(which.max(centers[, "property_abatement"]) == match(cluster_for[["Property abatement complaints"]], rownames(centers)), "Property-abatement anchor")
 check(which.max(centers[, "ownership_pressure_index"]) == match(ownership_cluster, rownames(centers)) &&
   centers[ownership_cluster, "demographic_vulnerability_index"] > 0, "Ownership and vulnerability anchor")
 demo <- readRDS("output/part2/demolitions/demolition_features_paired.rds")
@@ -279,10 +281,10 @@ check(all(recent[baseline_clusters == eviction_cluster, 1] > 0) && rates_by_clus
   mean(100 * (recent[baseline_clusters == eviction_cluster, 1] - previous[baseline_clusters == eviction_cluster, 1]) /
     fixed_units[baseline_clusters == eviction_cluster]) > 0 && centers[eviction_cluster, "demographic_vulnerability_index"] > 0,
   "Eviction-profile filing concentration, relative rate, positive change and vulnerability anchors")
-filing_note <- mapping$rationale[mapping$cluster == eviction_cluster]
-check(grepl(sprintf("%.1f per 100 units", rates_by_cluster[eviction_cluster]), filing_note, fixed = TRUE) &&
-  grepl(sprintf("at most %.1f", max(rates_by_cluster[names(rates_by_cluster) != eviction_cluster])),
-    filing_note, fixed = TRUE), "written filing rates agree with raw counts and denominators")
+rate_text <- sprintf("about %.1f per 100 units versus at most %.1f",
+  rates_by_cluster[eviction_cluster], max(rates_by_cluster[names(rates_by_cluster) != eviction_cluster]))
+check(grepl(rate_text, mapping$rationale[mapping$cluster == eviction_cluster], fixed = TRUE),
+  "written filing-rate rationale agrees with independently recomputed rates")
 acs <- readRDS("output/part2/acs/acs_features_paired.rds")
 acs <- acs[acs$analysis_as_of_date == dates[1], ]
 acs <- acs[match(x$hex_id, acs$hex_id), ]

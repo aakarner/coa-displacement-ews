@@ -36,6 +36,17 @@ for (layer in layers) {
   if (startsWith(group, "Cluster ")) {
     stopifnot(all(names_by_id[as.character(ids)] == group))
     rows <- match(ids, measure$hex_id)
+    demo <- measure$demo_latest_24mo[rows]
+    homes <- round(measure$demo_units_latest_24mo[rows],1)
+    checks <- list(
+      paste0("Latest 24 months: ",demo,ifelse(demo == 1," permit"," permits"),
+        " covering an estimated ", homes, " dwelling"),
+      paste0("Homes in private portfolios of 50+ units: ",round(measure$pct_private_portfolio_50_units[rows],1),"%"),
+      paste0("Eviction pressure: ",round(measure$eviction_pressure_index[rows],1),"<br>"))
+    for (expected in checks) {
+      stopifnot(all(mapply(function(p, value) grepl(value, p, fixed = TRUE), popups, expected)))
+    }
+    stopifnot(!any(grepl("repeat (filing|status)|ambiguous|detected_repeat", popups, ignore.case = TRUE)))
     for (stream in c("structure_condition", "property_abatement")) {
       label <- if (stream == "structure_condition") "Structure-condition" else "Property-abatement"
       expected <- paste0(label, " score (0–100): ", round(measure[[stream]][rows], 1), " (",
@@ -47,5 +58,6 @@ for (layer in layers) {
 stopifnot(!anyDuplicated(seen), setequal(seen, grid$hex_id))
 html <- paste(readLines(page, warn = FALSE), collapse = "\n")
 stopifnot(!grepl("ews-dogs-head-zoom|development_boundary|Dog.s Head development|Zoom to Dog", html),
-  grepl("2,693 of 8,031", html, fixed = TRUE))
+  nrow(grid) == 8031L,
+  grepl(paste(format(nrow(assigned),big.mark=","),"of 8,031"), html, fixed = TRUE))
 cat("Verified all grid geometries, eight cluster layers, popup scores and counts, and removal of the development controls.\n")

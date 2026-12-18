@@ -953,39 +953,13 @@ land_use_crosswalk <- read_csv(
     .groups = "drop"
   )
 
-demolition_events <- read_csv(
-  DEMOLITION_FILE,
-  show_col_types = FALSE,
-  guess_max = 20000,
-  col_select = all_of(c(
-    "Permit Num", "Project Name", "Description", "TCAD ID",
-    "Original Address 1", "Permit Class Mapped", "Work Class",
-    "Issued Date", "Latitude", "Longitude"
-  ))
-) %>%
-  mutate(
-    issue_date = ymd(.data[["Issued Date"]]),
-    is_demolition_work_class = str_detect(
-      .data[["Work Class"]],
-      regex("^demolition$", ignore_case = TRUE)
-    ),
-    is_residential_demo = str_detect(
-      .data[["Permit Class Mapped"]],
-      regex("residential", ignore_case = TRUE)
-    ),
-    is_total_demolition = str_detect(
-      Description,
-      regex("total\\s+demo", ignore_case = TRUE)
-    )
-  ) %>%
-  filter(
-    is_demolition_work_class,
-    is_residential_demo,
-    !is.na(issue_date),
-    issue_date <= EWS_CONFIG$analysis_as_of_date,
-    is.finite(Latitude),
-    is.finite(Longitude)
-  ) %>%
+source(project_path("R", "demolition_panel.R"))
+raw_demolitions <- read_csv(DEMOLITION_FILE, col_types = cols(.default = col_character()))
+demolition_events <- prepare_residential_demolition_permits(raw_demolitions,
+  EWS_CONFIG$analysis_as_of_date, 1900:9999)$eligible %>%
+  filter(valid_coordinates) %>%
+  mutate(Latitude = latitude, Longitude = longitude,
+    is_total_demolition = str_detect(coalesce(Description, ""), regex("total\\s+demo", ignore_case = TRUE))) %>%
   mutate(
     demolition_event_id = paste0("demo_", row_number()),
     permit_tcad_id = normalize_identifier(.data[["TCAD ID"]])

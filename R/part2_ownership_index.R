@@ -188,7 +188,8 @@ part2_ownership_changes <- function(earlier, later) {
   if (!identical(earlier$hex_id, later$hex_id) || anyDuplicated(earlier$hex_id)) {
     stop("Ownership change inputs must share the ordered canonical grid.")
   }
-  measures <- c(part2_ownership_components(), "ownership_pressure_index")
+  measures <- c(part2_ownership_components(), "pct_private_portfolio_50_units", "pct_private_portfolio_100_units",
+                "pct_private_corporate_units", "ownership_pressure_index")
   fields <- c("ownership_comparison_ready", measures)
   output <- data.frame(hex_id = earlier$hex_id)
   for (field in fields) {

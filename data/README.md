@@ -1,6 +1,42 @@
 # Data Sources and Processing
 
+## Reviewed inputs for the December 2026 release
+
+Restore the six reviewed files from the local research archive before running
+the [consolidated workflow](../docs/quickstart.md#consolidated-baseline).
+Their [SHA-256 checksums](../docs/audits/consolidated-inputs.sha256) identify
+the exact versions used for the map. The files contain property, permit,
+address or account records and remain outside the public release.
+
+| Local file under `config/` | Role |
+| --- | --- |
+| `costar_inventory_property_reviews.json` | Three independently corroborated campus totals |
+| `north_bluff_property_reviews.json` | Verified manufactured homes and source references |
+| `eviction_property_address_reviews.json` | Reviewed property locations, including the park reference |
+| `demolition_permit_unit_weights_20260401.csv` | Reviewed dwelling estimates for qualifying building permits |
+| `ownership_tepp_travis_2024.csv` | Public–private partnership source inventory |
+| `ownership_tepp_parcel_reviews.csv` | Reviewed annual matches between projects and parcels |
+
+The address file already present in a fresh clone is the earlier public
+version. Use the archived December copy at that path in a local analysis
+checkout. Keep that change out of commits. Verify all six files before use.
+
+```sh
+shasum -a 256 -c docs/audits/consolidated-inputs.sha256
+```
+
 ## Reviewed housing-property evidence, October 2026
+
+The [campus inventory review](../docs/audits/costar-inventory-repairs-2026-10.md)
+added 681 units across three properties. The local
+`costar_context/reviews_20261023/` bundle contains the county footprints,
+account checks and public documents. The North Bluff review added 271
+manufactured homes. Its local `reviewed_unit_properties/north_bluff_20261008/`
+bundle contains supporting records and both years of ownership evidence.
+
+See the [cell 6894 evidence audit](../docs/audits/north-bluff-cell-6894-2026-10.md)
+and [completed rebuild](../docs/audits/north-bluff-production-rebuild-2026-10.md)
+for the source decisions and validation.
 
 The ignored local bundle `reviewed_unit_properties/batch1_20261007/` supports
 the production overrides in `config/residential_unit_property_reviews.json`.
@@ -139,8 +175,8 @@ tools rather than substantive evidence and are not listed as data sources.
 | CoStar | Historical multifamily property, unit, asking-rent, and vacancy records | Licensed historical extract available to the project | Supplies project evidence and a coverage-limited rent sensitivity measure; it is not a citywide rent source |
 | Travis and Williamson County Justice of the Peace courts | Travis JP1-JP5 and Williamson JP1-JP2 eviction filing extracts | January 2020 through the April 1, 2026 analysis cutoff, with court-specific source periods; Part 2 uses a common January 2022 history start | Supplies Part 3 filing outcomes and separate Part 2 mapped-filing pairs under explicit county/precinct coverage; Part 1 remains Travis-only |
 | City of Austin Development Services | Issued construction permits | Records issued through the April 1, 2026 analysis cutoff | Supplies permitted residential demolitions within source coverage; separate Part 2 April 2025/2026 rolling pairs are in `output/part2/demolitions/` |
-| City of Austin 311 | Code-enforcement service-request records | Requests through the April 1, 2026 analysis cutoff | Supplies the three selected Code Officer intake types; separate Part 2 April 2025/2026 rolling pairs in `output/part2/311/` retain the coordinate-required query and geographic-screen caveats ([methods](../docs/methods/historical-events.md)) |
-| City of Austin Code Department | Austin Code Complaint Cases | Cases through the April 1, 2026 analysis cutoff; sustained monthly coverage begins in August 2023 | Supplies case descriptions and outcomes for the 311 category audit; it does not yet replace the Part 1 input |
+| City of Austin 311 | Code-enforcement service requests | Through April 1, 2026 | Location fallback for CODE folders and comparison with earlier measures |
+| City of Austin Code Department | Austin Code Complaint Cases | Through April 1, 2026 | Both models count distinct structure-condition and property-abatement folders opened in each window regardless of reporter |
 | Texas Comptroller and City of Austin | Permitted sales-tax locations, mixed-beverage reports, and food-establishment inspections | Live rolling source history for the current feature; validated December 2024 and February 2025 web-archive copies are available for historical reconstruction but are not yet production inputs | Supplies and corroborates openings in selected amenity categories |
 | U.S. Bureau of Labor Statistics | CPI-U annual averages | Years corresponding to the configured ACS and appraisal vintages | Converts rent and appraisal-value measures to constant dollars |
 
@@ -183,8 +219,8 @@ neighborhood conditions may be changing.
 
 | Domain | Main sources | How the source is currently used |
 | --- | --- | --- |
-| 311 requests | City of Austin service-request and Austin Code Complaint Cases APIs | Creates a Part 1 smoke signal from selected code-enforcement request types; the linked case categories are currently sensitivity evidence rather than a cluster input |
-| Corporate ownership and sales | Current county ownership classifications plus available deed and sales histories | Measures current corporate ownership and partial changes in ownership and transaction activity |
+| CODE complaints | Full City CODE folder export, with optional public 311 location fallback | Two pressure indices count distinct structure-condition and abatement folders for every reporter and request-linkage status |
+| Ownership and sales | Annual appraisal records, archived LandlordMapper filings and sales histories | Both fits use the share of homes in private portfolios of at least 50 units. Corporate share, the 100-unit cutoff and transactions support comparisons |
 | Amenity change | Texas Comptroller sales-tax locations with corroborating alcohol and food-establishment sources | Measures recent openings in selected amenity categories near each hex |
 
 ## Calculated Variables and Units
@@ -204,19 +240,17 @@ The additional fields are retained because they:
 4. preserve candidate measures for sensitivity analysis, later updates, and
    Part 3 forecasting.
 
-The selected seven-cluster solution uses only the seven composite fields marked
-with `*` below. Using one composite index for each conceptual domain prevents a
-domain with many available component variables from receiving extra weight
-simply because it has more columns. Before clustering, the seven indices are
-standardized to a common mean and standard deviation. Component variables,
-eligibility flags, and sensitivity indices remain in the feature table but do
-not separately enter the clustering distance.
+The current and paired fits use the eight fields marked with `*` below.
+Each enters the clustering distance once after standardization. The eligibility
+and coverage rules are in the [measurement contract](../docs/methods/current-measurement.md).
+The [feature dictionary](../config/feature_dictionary.csv) identifies the
+variables used only for context or sensitivity tests.
 
 Unless stated otherwise, a count is the count within one hex. Fields beginning
 with `pct_`, and coverage fields ending in `_pct`, are percentages measured
 from 0 to 100. Growth and change fields ending in `_pct` are percentage changes
 and can be negative. Fields explicitly described as shares are fractions from
-0 to 1. The composite indices are unitless 0-100 relative scores; they are not
+0 to 1. Except for the ownership percentage, the composite indices are unitless 0-100 relative scores. They are not
 percentages, probabilities, or counts.
 
 ### Residential Context and Demographics
@@ -265,11 +299,13 @@ percentages, probabilities, or counts.
 | Evictions | `eviction_cases_per_100_units`, `eviction_latest_12mo_per_100_units` | Filing cases per 100 promoted residential units |
 | Evictions | `eviction_cases_total_density`, `eviction_cases_latest_12mo_density` | Filing cases per square kilometer |
 | Evictions | `eviction_cases_latest_12mo_change_pct`; `eviction_recent_share` | Percent change between 12-month windows; recent cases as a 0-1 fraction of all observed cases |
-| Evictions | `eviction_pressure_index` `*` | Cluster input: unitless 0-100 index combining the recent rate, change, and recent share |
+| Evictions | `eviction_pressure_index` `*` | Equal weights on filings per 100 homes in the latest year and the signed change from the prior year. All eligible filings count once regardless of outcome or repeat status |
 | Demolitions | `demo_count_total`, `demo_count_<year>`, `demo_latest_24mo`, `demo_previous_24mo` | Issued residential demolition permits |
 | Demolitions | `demo_total_demolition_count`, `demo_total_latest_24mo`, `demo_total_previous_24mo` | Permits whose descriptions indicate total demolition |
-| Demolitions | `demo_density`, `demo_recent_density`, `demo_total_recent_density` | Permits per square kilometer |
-| Demolitions | `demo_trend`, `demo_total_trend` | Difference in log-transformed counts between equal 24-month windows |
+| Demolitions | `demo_units_latest_24mo`, `demo_units_previous_24mo`, `demo_total_units_latest_24mo`, `demo_total_units_previous_24mo` | Estimated dwellings on all qualifying permits and on the total-demolition subset in each window |
+| Demolitions | `demo_recent_density`, `demo_total_recent_density` | Estimated dwellings authorized for demolition per square kilometer, overall and on permits describing total demolition |
+| Demolitions | `demo_density` | Historical permit density per square kilometer |
+| Demolitions | `demo_trend`, `demo_total_trend` | Difference in log(1 + estimated dwelling units) for the scored trend. The legacy total-trend diagnostic uses permit counts |
 | Demolitions | `demolition_pressure_index` `*` | Cluster input: unitless 0-100 index combining recent residential-demolition density, positive change, and recent total-demolition density |
 | Land value | `land_value_real_per_current_land_sqft` | Median 2025 dollars of appraised land value per square foot |
 | Land value | `land_value_county_project_percentile_current` | Median parcel land-value-per-square-foot percentile within county, from 0 to 100 |
@@ -286,11 +322,14 @@ percentages, probabilities, or counts.
 | 311 | `sr_311_code_related_total`, `sr_311_housing_condition_total`, `sr_311_tenant_distress_total`, `sr_311_nuisance_or_disorder_total` | Selected request counts by configured smoke-signal group |
 | 311 | `sr_311_*_per_100_units`, `sr_311_*_density` | Requests per 100 promoted residential units or per square kilometer |
 | 311 | `sr_311_*_change_pct`; `sr_311_smoke_signal_share` | Percent change between equal 12-month windows; smoke-signal requests as a 0-1 fraction of selected requests |
-| 311 | `sr_311_pressure_index` `*` | Cluster input: unitless 0-100 index combining recent smoke-signal requests per 100 units, density, and change |
+| 311 | `sr_311_pressure_index` | Historical request measure retained for comparison |
+| CODE | `structure_condition` `*` | Structure-condition cases per 100 homes, cases per square kilometer and signed change in the rate per 100 homes |
+| CODE | `property_abatement` `*` | Property-abatement cases using the same three components |
 | Corporate ownership | `corporate_owned_parcels`, `corporate_owned_units`, `corporate_owned_imprv_sqft`, `corporate_owner_count`, `financialized_owner_parcels` | Parcels, promoted dwellings, square feet, distinct classified owners, and parcels |
 | Corporate ownership | `pct_corporate_parcels`, `pct_corporate_units`, `pct_corporate_improvement_sqft`, `pct_financialized_owner_parcels` | Percent of the corresponding residential parcel, unit, or floor-area denominator |
 | Corporate ownership | `corporate_owned_units_per_km2`, `corporate_owned_parcels_per_km2` | Corporate-owned dwellings or parcels per square kilometer |
-| Corporate ownership | `ownership_pressure_index` `*` | Cluster input: unitless 0-100 index combining corporate unit share, corporate-unit density, and financialized-owner parcel share |
+| Ownership | `ownership_pressure_index` `*` | Percentage of observed homes in presumed-private portfolios with at least 50 estimated units across the study footprint |
+| Ownership | `pct_private_portfolio_100_units`, `pct_corporate_units` | Comparison percentages on the same observed denominator |
 | Property transactions | `transaction_recent_count`, `transaction_previous_count`, `transaction_recent_parcels`, `transaction_previous_parcels` | Qualifying deed or sale events and affected parcels in equal 24-month windows |
 | Property transactions | `transaction_recent_per_100_parcels`, `transaction_previous_per_100_parcels`, `transaction_recent_per_100_units` | Events per 100 eligible parcels or promoted residential units |
 | Property transactions | `transaction_recent_unit_exposure_pct`, `transaction_rate_change_per_100_parcels`; `transaction_log_count_change` | Percent of units on transacting parcels; rate difference; difference in log-transformed counts |
@@ -810,13 +849,9 @@ time-varying boundary.
 
 ### Residential Demolitions
 
-Target `current_features` reads
-`data/Issued_Construction_Permits_20260401.csv`, keeps geocoded permits
-classified as residential, and excludes permits after the analysis date. It
-compares the most recent 24 months with the preceding 24 months. The resulting
-`demolition_pressure_index` represents the level and recent change in permitted
-residential demolition activity. An issued permit indicates authorized
-activity, not necessarily a completed demolition.
+The current and paired analyses read
+`data/Issued_Construction_Permits_20260401.csv`. They count one issued demolition building permit per qualifying dwelling project, including multifamily projects classified as commercial. A detached garage apartment qualifies, while an accessory-only removal and a linked plumbing permit contribute zero. Counts use the issue date and mapped location. The current analysis compares the most recent 24 months through April 1, 2026 with the preceding 24 months. The resulting
+`demolition_pressure_index` measures the level and recent change in estimated dwellings authorized for demolition. The reviewed permit ledger (local `config/demolition_permit_unit_weights_20260401.csv`) carries the dwelling estimate, estimation method, evidence and source for each selected permit. A permit can cover multiple buildings, and several permits can share a project-level estimate. Each window reports both the raw number of permits and the sum of their dwelling estimates.
 
 The Part 3 processor writes the dedicated
 `output/demolition_permits_by_hex_year.csv` outcome panel for 2009-2026.
@@ -900,6 +935,8 @@ intake descriptions versioned in `config/311_smoke_signal_types.csv`. Follow-up
 workflow records, general 311 activity, drainage, debris, water, park
 maintenance, and other unrelated requests do not enter the Part 1 index.
 
+The current cluster inputs use `CC_Folders_2016_2026_v2.csv`, with one event per unique folder ID and the City's opening date. The [full-folder audit](../docs/audits/all-code-folder-baseline-2026-11.md) explains how folders without request numbers enter the same two measures. The following linkage work documents the earlier 311-only source.
+
 The separate Austin Code Complaint Cases dataset (`6wtj-zbtb`) adds case-level
 descriptions and outcomes that are not present in the intake extract. Audit
 script `scripts/audits/311_code_complaints.R` links those cases to the original
@@ -940,7 +977,9 @@ coverage tables, change reviews, and hashed provenance are under the ignored
 See the [`historical ownership method`](../docs/methods/historical-ownership.md)
 and [`updated run audit`](../docs/audits/williamson-2024-ownership-integration-2026-09.md).
 
-This workflow tracks current corporate ownership, recent entry by corporate
+The [portfolio workflow](../scripts/reviews/landlord_portfolios/README.md)
+produces the current ownership smoke signal. The following comparison
+workflow tracks current corporate ownership, recent entry by corporate
 owners, and property-sale activity. **Corporate ownership** means that the
 current appraisal owner was classified as a company or other legal entity
 rather than a natural person. It does not by itself establish that the owner is

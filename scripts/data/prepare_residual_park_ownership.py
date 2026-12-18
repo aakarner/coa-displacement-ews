@@ -10,7 +10,9 @@ OUT=BASE/'ownership'
 
 def sha(p):return adapter.digest(p)
 
-def main():
+def main(base=BASE):
+ BASE=Path(base)
+ OUT=BASE/'ownership'
  OUT.mkdir(exist_ok=True,parents=True)
  lm=adapter.load_classifier(ROOT.parent/'landlord-mapper/historical_ownership.py')
  manifest_path=ROOT.parent/'landlord-mapper/output/historical_ownership/travis_owner_snapshot_manifest.json'

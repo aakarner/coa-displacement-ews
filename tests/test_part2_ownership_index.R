@@ -124,12 +124,16 @@ stopifnot(sensitive$ownership_certified_only_readiness_differs_from_main[1],
   sensitive$pct_corporate_units[7] == 50)
 
 earlier <- x[1:6, ]; later <- x[7:12, ]
-scaling <- part2_fit_index_scaling(earlier, part2_ownership_components(), "ownership_pressure_index", as.Date("2025-04-01"))
+for(field in c("pct_private_portfolio_50_units","pct_private_portfolio_100_units","pct_private_corporate_units")) {
+  earlier[[field]] <- c(0,100,NA,NA,NA,NA)
+  later[[field]] <- c(70,20,NA,NA,NA,NA)
+}
+scaling <- part2_fit_index_scaling(earlier, part2_index_components("ownership_pressure_index"), "ownership_pressure_index", as.Date("2025-04-01"))
 a <- part2_apply_index_scaling(earlier, scaling)$features
 b <- part2_apply_index_scaling(later, scaling)$features
 stopifnot(all(scaling$bounds$reference_available_hexes == 2L), a$ownership_pressure_index[1] == 0,
   a$ownership_pressure_index[2] == 100, all(is.na(a$ownership_pressure_index[3:6])),
-  identical(a$ownership_pressure_index_components_available, c(3, 3, 0, 0, 0, 0)))
+  identical(a$ownership_pressure_index_components_available, c(1, 1, 0, 0, 0, 0)))
 change <- part2_ownership_changes(a, b)
 stopifnot(identical(change$hex_id, grid$hex_id), change$ownership_change_direction[1] == "increase",
   change$ownership_change_direction[2] == "decrease", all(change$ownership_change_direction[3:6] == "unavailable"))

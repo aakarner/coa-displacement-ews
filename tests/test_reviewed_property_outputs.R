@@ -69,6 +69,23 @@ if (dir.exists(before)) {
     # and recognizes only the explicitly reviewed new apartment/park groups.
     residual_auto <- x$property_id %in% c("parcel:549351","parcel:942518",
       "park_phase:545554","park_phase:545754","park_phase:292158","park_phase:291921","park_phase:191248")
+    # The corroborated Booker inventory repair makes this existing campus a
+    # valid residential reference. Check the physical evidence before releasing
+    # its automatic links from the older zero-inventory snapshot's comparison.
+    booker_reference <- x$property_id %in% "parcel:195950"
+    booker_review <- Filter(function(r)r$project_id=="project:195950",unit_reviews$projects)
+    stopifnot(length(booker_review)==1L,booker_review[[1]]$units==216,
+      booker_review[[1]]$expected_previous_units==0,
+      all(x$all_addresses_verified[booker_reference]),
+      all(x$property_hex_count[booker_reference]==1L),
+      all(x$assigned_hex_key[booker_reference]=="5108"),
+      all(x$property_assignment_status[booker_reference] %in% c("verified_same_hex","verified_reassigned_to_unit_hex")))
+    booker_addresses <- g[g$property_id %in% "parcel:195950",]
+    booker_polygon <- sf::st_read("data/costar_context/reviews_20261023/inventory_footprints.geojson",quiet=TRUE)
+    booker_polygon <- booker_polygon[booker_polygon$polygon_parcel_id=="195950",]
+    stopifnot(nrow(booker_addresses)>0L,nrow(booker_polygon)==1L,
+      all(lengths(sf::st_within(sf::st_as_sf(booker_addresses,coords=c("longitude","latitude"),crs=4326),
+        sf::st_transform(booker_polygon,4326)))==1L))
     olivine_withdrawal <- old$property_id %in% "parcel:549351" & is.na(x$property_id) &
       x$property_assignment_status %in% "unverified_property_link_original_hex_retained"
     stopifnot(all(x$assigned_hex_key[olivine_withdrawal] == x$original_assigned_hex_key[olivine_withdrawal]))
@@ -80,7 +97,7 @@ if (dir.exists(before)) {
     stopifnot(all(x$all_addresses_verified[new_grid_property]),
       all(x$property_hex_count[new_grid_property] == 1L),
       all(x$assigned_hex_key[new_grid_property] == x$property_hex_key[new_grid_property]))
-    unreviewed <- unreviewed & !new_grid_property & !domain_fallback & !boundary_reference & !alias & !residual_auto & !olivine_withdrawal & precise & !grid_change
+    unreviewed <- unreviewed & !new_grid_property & !domain_fallback & !boundary_reference & !alias & !residual_auto & !booker_reference & !olivine_withdrawal & precise & !grid_change
     stopifnot(identical(x$assigned_hex_key[unreviewed], old$assigned_hex_key[unreviewed]),
       sum(!is.na(x$assigned_hex_key[precise & !grid_change])) == sum(!is.na(old$assigned_hex_key[precise & !grid_change])))
   }
